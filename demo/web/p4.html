@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PSI Lab · 科研机构（P4）跨院共同队列 pTPSI</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .p4-hero { display: grid; grid-template-columns: 1.3fr .7fr; gap: 20px; align-items: end; }
+    .p4-hero h1 { font-size: clamp(30px, 4.2vw, 50px); line-height: 1.06; margin: 8px 0 12px; }
+    .p4-hero p { color: var(--muted); font-size: 14px; line-height: 1.8; margin: 0; }
+    .p4-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .p4-stat { border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font-size: 11px; color: var(--muted); }
+    .p4-stat b { color: var(--cyan); font-size: 12px; }
+    .topology-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .topology-node { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgba(2, 9, 16, .34); }
+    .topology-node.p4 { border-color: rgba(56, 225, 208, .38); background: rgba(56, 225, 208, .06); }
+    .topology-node b { display: block; font-size: 13px; margin-bottom: 5px; }
+    .topology-node span { display: block; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .topology-boundary { margin-top: 10px; padding: 10px 12px; border-left: 2px solid rgba(255, 190, 90, .65);
+      color: var(--muted); font-size: 11px; line-height: 1.7; background: rgba(255, 190, 90, .045); }
+    .topology-fields { margin: 9px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .topology-fields code { color: var(--text); }
+    .step { display: grid; grid-template-columns: 34px 1fr; gap: 14px; margin-top: 16px; }
+    .step-index { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12px;
+      border: 1px solid var(--line-strong); color: var(--muted); }
+    .step-index.ok { border-color: rgba(56, 225, 208, .5); color: var(--cyan); background: rgba(56, 225, 208, .08); }
+    .step-body h3 { margin: 2px 0 4px; font-size: 15px; }
+    .step-body p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .p4-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .field { display: grid; gap: 7px; color: var(--muted); font-size: 12px; }
+    .field input, .field select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+      background: rgba(2, 9, 16, .62); color: var(--text); font: 12px/1.5 "Cascadia Code", Consolas, monospace; }
+    .disease-combobox { position: relative; }
+    .disease-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+    .disease-search button { padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong);
+      background: rgba(56, 225, 208, .10); color: var(--cyan); font-size: 12px; cursor: pointer; }
+    .disease-menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 300px;
+      overflow: auto; border: 1px solid var(--line-strong); border-radius: 11px; background: #081523;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, .42); padding: 5px; }
+    .disease-summary { position: sticky; top: -5px; z-index: 2; display: flex; justify-content: space-between; gap: 12px;
+      margin: -5px -5px 5px; padding: 8px 10px; background: #081523; border-bottom: 1px solid var(--line);
+      color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .disease-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center;
+      width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text);
+      text-align: left; font-size: 12px; cursor: pointer; }
+    .disease-option:hover, .disease-option.active { background: rgba(56, 225, 208, .11); }
+    .disease-option b { color: var(--cyan); font: 12px/1.4 "Cascadia Code", Consolas, monospace; }
+    .disease-option span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .disease-option em { color: var(--muted); font-style: normal; font-size: 10px; }
+    .disease-option mark { padding: 0 2px; border-radius: 3px; background: rgba(56, 225, 208, .22); color: var(--cyan); }
+    .disease-empty { padding: 10px; color: var(--muted); font-size: 11px; }
+    .field small { color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .p4-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .node-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .party-node { border: 1px solid var(--line); border-radius: 16px; padding: 15px; background: rgba(8, 21, 35, .62); }
+    .party-node.alice { border-color: rgba(56, 225, 208, .34); }
+    .party-node.bob { border-color: rgba(154, 140, 255, .34); }
+    .party-node header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .party-node h4 { margin: 0; font-size: 14px; }
+    .party-node .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7f90; }
+    .party-node .dot.ok { background: var(--green); box-shadow: 0 0 10px rgba(62, 224, 143, .7); }
+    .party-node .dot.bad { background: var(--red); }
+    .party-node .meta { color: var(--muted); font-size: 11px; line-height: 1.75; margin: 0; word-break: break-all; }
+    .party-node .badge { margin-top: 10px; display: inline-block; padding: 5px 9px; border-radius: 999px; font-size: 10px;
+      border: 1px solid var(--line); color: var(--muted); }
+    .party-node .badge.ok { border-color: rgba(56, 225, 208, .5); color: var(--cyan); background: rgba(56, 225, 208, .08); }
+    .link-box { margin-top: 14px; border: 1px dashed rgba(56, 225, 208, .4); border-radius: 12px; padding: 13px; background: rgba(56, 225, 208, .05); }
+    .link-box .row { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; align-items: center; margin-top: 9px; }
+    .link-box code { display: block; padding: 8px 10px; border-radius: 8px; background: rgba(2, 9, 16, .7);
+      color: var(--cyan); font-size: 11px; word-break: break-all; }
+    .link-box .row span { color: var(--muted); font-size: 11px; }
+    .banner { margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(8, 21, 35, .62); font-size: 12px; line-height: 1.8; color: var(--muted); }
+    .banner.ok { border-color: rgba(56, 225, 208, .36); background: rgba(56, 225, 208, .07); color: #c9fbf4; }
+    .banner.warn { border-color: rgba(255, 190, 90, .4); background: rgba(255, 190, 90, .08); color: #ffd9a0; }
+    .banner.bad { border-color: rgba(255, 120, 120, .35); background: rgba(255, 120, 120, .08); color: #ffb3b3; }
+    .big-result { display: flex; align-items: baseline; gap: 12px; margin: 6px 0 4px; }
+    .big-result strong { font-size: clamp(44px, 7vw, 76px); line-height: 1; color: var(--cyan); }
+    .big-result strong.reject { color: #ff7b72; }
+    .big-result span { color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 9px; margin-top: 14px; }
+    .metric { border: 1px solid var(--line); border-radius: 11px; padding: 10px 11px; background: rgba(2, 9, 16, .34); }
+    .metric span { display: block; color: var(--muted); font-size: 10px; margin-bottom: 4px; }
+    .metric b { font-size: 13px; font-variant-numeric: tabular-nums; }
+    .privacy-box { margin-top: 14px; border: 1px solid rgba(56, 225, 208, .3); border-radius: 12px; padding: 12px 14px; background: rgba(56, 225, 208, .05); }
+    .privacy-box summary { cursor: pointer; list-style: none; font-size: 13px; font-weight: 700; color: var(--cyan); outline: none; }
+    .privacy-box summary::-webkit-details-marker { display: none; }
+    .privacy-box summary::before { content: "▸ "; }
+    .privacy-box[open] summary { margin-bottom: 8px; }
+    .privacy-box[open] summary::before { content: "▾ "; }
+    .privacy-box ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .privacy-box b { color: var(--text); }
+    .offline-hint { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+    .offline-hint a { color: var(--cyan); }
+    .audit-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+    .audit-list li { display: grid; grid-template-columns: 150px 62px 1fr; gap: 10px; align-items: baseline;
+      border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; background: rgba(2, 9, 16, .3); }
+    .audit-list time { color: var(--muted); font-size: 10px; }
+    .audit-list b { font-size: 11px; color: var(--cyan); }
+    .audit-list span { color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .hidden { display: none !important; }
+    .spin { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid rgba(255,255,255,.25);
+      border-top-color: var(--cyan); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 900px) { .p4-hero, .node-row, .p4-form, .topology-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">Ψ</div>
+        <div>
+          <div class="brand-title">PSI<span>Lab</span></div>
+          <div class="brand-sub">科研机构 P4 · 跨院共同队列 pTPSI</div>
+        </div>
+      </div>
+      <a class="ghost ghost-small" href="/" style="margin-left:auto">← 演示首页</a>
+      <a class="ghost ghost-small" href="/psi2p" title="两方协议调试台">两方协议台</a>
+      <div class="mode-pill" id="modePill">P4 工作台</div>
+    </header>
+
+    <main>
+      <section class="p4-hero">
+        <div>
+          <div class="kicker">P4 / RESEARCH INSTITUTE</div>
+          <h1>两家医院各出名单，<span>你在本机判断两院共同队列是否达到门限 K</span>。</h1>
+          <p>P1、P2 在各自医院上传病例名单，名单在本机归一化并用任务盐做 HMAC 令牌化。本流程采用 CCS'23 pTPSI：先执行 GS 与 MP-SPDZ F-count 概率门限，达到交集门限 K 后才运行最终 PSI；未通过时只返回 ⊥。P4 自托管任务平台并接收加密结果，不另设 P5。</p>
+          <div class="p4-stats">
+            <span class="p4-stat">数据方 <b>P1 + P2</b></span>
+            <span class="p4-stat">结果方 <b>P4</b></span>
+            <span class="p4-stat">平台归属 <b>P4 自托管</b></span>
+            <span class="p4-stat">协议 <b>CCS'23 pTPSI</b></span>
+            <span class="p4-stat">输出 <b>达到 K 后共同病例数 / 否则 ⊥</b></span>
+            <span class="p4-stat" id="catalogStat">目录 <b>加载中…</b></span>
+          </div>
+        </div>
+        <div class="banner" id="topNote">先在下面创建任务，再把两条邀请链接分别发给两家医院。</div>
+      </section>
+
+      <section class="panel" style="margin-top:18px">
+        <div class="panel-label">角色与信任边界 · 两家医院 + 科研机构</div>
+        <div class="topology-grid">
+          <div class="topology-node">
+            <b>P1 · 医院甲</b>
+            <span>数据方。病例只在本院节点解密、映射、筛选和令牌化；P1 节点参与 GS 过滤与最终 PSI。</span>
+          </div>
+          <div class="topology-node">
+            <b>P2 · 医院乙</b>
+            <span>数据方。使用同一套归一化和令牌规则在本院节点处理；P2 节点通过 TLS P2P 参与 PSI。</span>
+          </div>
+          <div class="topology-node p4">
+            <b>P4 · 科研机构</b>
+            <span>任务发起方、平台托管方和结果使用方。本机接收端只显示门限结论；未通过时只显示 ⊥。</span>
+          </div>
+        </div>
+        <div class="topology-boundary"><b>当前协议边界：</b>P1、P2 的真实暂存数据先进入 GS 哈希过滤与 MP-SPDZ semi2k F-count，控制面只收到门限比较位。拒绝时只输出 ⊥ 并立即销毁两端暂存；通过后才运行最终两方 PSI。两节点都部署 VolePSI 时自动使用 VolePSI OPRF PSI，否则回退 BlazingFastPSI。pTPSI 是概率门限：交集 ≥K 高概率通过、≤K/2 高概率拒绝，介于两者之间属于论文允许的模糊区。</div>
+        <p class="topology-fields"><b>输入字段：</b><code>name,birth,disease,insurance</code>（姓名、出生年月、病种、医保号）及可选院内编码映射。任务年度当前只作结果标签，不参与数据筛选。</p>
+      </section>
+
+      <section class="panel" style="margin-top:18px">
+        <div class="panel-label">STEP 01 · 创建科研任务</div>
+        <div class="step">
+          <div class="step-index" id="stepIndex1">1</div>
+          <div class="step-body">
+            <h3>统一病例纳入范围</h3>
+            <p>K 是<strong>两院交集概率门限</strong>：判断两院共同患者是否达到开展跨院治疗路径研究所需的最小队列规模。未达到时只返回 ⊥，不进入最终 PSI。</p>
+          </div>
+        </div>
+        <div class="p4-form">
+          <div class="field disease-field">病种编码 / 中文名 / 别名 / 多关键词
+            <div class="disease-combobox">
+              <div class="disease-search">
+                <input id="diseaseSelect" autocomplete="off" spellcheck="false" role="combobox"
+                       aria-autocomplete="list" aria-expanded="false" aria-controls="diseaseMenu"
+                       value="E11" placeholder="如 E11 / 糖尿病 / 2型 糖尿病" />
+                <button id="diseaseSearchBtn" type="button">搜索</button>
+              </div>
+              <div class="disease-menu hidden" id="diseaseMenu" role="listbox"></div>
+            </div>
+            <small id="diseaseHint">正在加载 ICD-10 目录…输入几个关键字后自动搜索，也可按回车选择第一条。</small>
+          </div>
+          <label class="field">匹配范围
+            <select id="matchModeSelect">
+              <option value="category">包含该编码下全部亚型</option>
+              <option value="exact">仅精确匹配该编码</option>
+            </select>
+            <small id="scopeHint">E11.* 全部亚型。罕见病后续需接入 ORPHA / OMIM / HPO，避免同一疾病被拆成不同 ICD-10 编码。</small>
+          </label>
+          <label class="field">显示名称（自定义编码时可选）
+            <input id="diseaseNameInput" placeholder="标准目录编码会自动使用目录名称" />
+            <small>自定义/未收录编码会标记为“自定义”，不会直接拒绝。</small>
+          </label>
+          <label class="field">两院交集概率门限 K
+            <input id="kInput" inputmode="numeric" value="10" />
+            <small id="thresholdPlanHint">按 CCS'23 概率门限判断：交集 ≥K 高概率通过，≤K/2 高概率拒绝，中间为模糊区。</small>
+          </label>
+          <label class="field">任务年度（仅用于结果标识）
+            <input id="periodInput" value="2026" />
+            <small>当前上传表没有就诊日期列，此字段不参与筛选。</small>
+          </label>
+          <label class="field">匹配键
+            <select id="keyModeSelect">
+              <option value="insurance">姓名 + 出生年月 + 医保号（严格）</option>
+              <option value="disease">姓名 + 出生年月 + 病种（无医保号时）</option>
+            </select>
+            <small>严格模式能区分“同名同生日”的不同患者；去掉医保号会误并。</small>
+          </label>
+          <div class="field">操作
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="primary" id="createBtn" type="button">创建任务并生成邀请链接 →</button>
+              <button class="ghost hidden" id="newTaskBtn" type="button">修改参数并新建任务</button>
+            </div>
+          </div>
+        </div>
+        <div class="banner" id="taskBanner">尚未创建任务。</div>
+        <div class="link-box hidden" id="taskBox">
+          <div><b id="taskId">—</b> <span class="meta" id="taskMeta"></span></div>
+          <div class="row">
+            <span>P1 医院甲</span>
+            <code id="linkAlice">—</code>
+            <button class="ghost ghost-small" id="copyAlice" type="button">复制</button>
+          </div>
+          <div class="row">
+            <span>P2 医院乙</span>
+            <code id="linkBob">—</code>
+            <button class="ghost ghost-small" id="copyBob" type="button">复制</button>
+          </div>
+          <div class="row key-row hidden" id="keyRow">
+            <span>结果私钥</span>
+            <code id="keyStatus">—</code>
+            <button class="ghost ghost-small" id="saveKeyBtn" type="button">下载 .pem</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panel-label">STEP 02 · 等待两院授权</div>
+        <div class="step">
+          <div class="step-index" id="stepIndex2">2</div>
+          <div class="step-body">
+            <h3>各自上传，互不可见</h3>
+            <p>医院打开邀请链接后在本机上传；上传成功即视为授权。本页自动发现，不需要手工抄 stage_id。</p>
+          </div>
+        </div>
+        <div class="node-row">
+          <div class="party-node alice">
+            <header><span class="dot" id="dotAlice"></span><h4>P1 · 医院甲</h4></header>
+            <p class="meta" id="metaAlice">等待创建任务。</p>
+            <span class="badge" id="badgeAlice">未授权</span>
+          </div>
+          <div class="party-node bob">
+            <header><span class="dot" id="dotBob"></span><h4>P2 · 医院乙</h4></header>
+            <p class="meta" id="metaBob">等待创建任务。</p>
+            <span class="badge" id="badgeBob">未授权</span>
+          </div>
+        </div>
+        <div class="p4-actions">
+          <button class="primary" id="runBtn" type="button" disabled>发起两方计算（结果加密投递）→</button>
+          <button class="ghost" id="refreshBtn" type="button">立即刷新节点</button>
+        </div>
+        <div class="banner" id="runBanner">两家医院都授权后才能开始。</div>
+      </section>
+
+      <section class="panel hidden" id="resultPanel" style="margin-top:16px">
+        <div class="panel-label">STEP 03 · pTPSI 门限结果（P4 本机解密）</div>
+        <div class="big-result"><strong id="resultBig">—</strong><span id="resultCaption">门限通过后显示两院共同病例数</span></div>
+        <p class="hint" id="resultSub"></p>
+        <div class="metrics" id="metricGrid"></div>
+        <details class="privacy-box" id="privacyBox">
+          <summary>口径与隐私说明（点击展开）</summary>
+          <ul id="privacyList"></ul>
+        </details>
+        <div class="p4-actions">
+          <button class="ghost" id="copyBtn" type="button">复制领取信息</button>
+          <button class="ghost" id="exportBtn" type="button">下载结果密文 (.json)</button>
+          <button class="primary" id="againBtn" type="button">再建一个任务</button>
+        </div>
+        <p class="offline-hint">换设备或稍后另机解密时，可使用
+          <a id="receiveLink" href="/p4/receive" target="_blank" rel="noopener">备用离线解密页</a>。
+        </p>
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panel-label">审计日志</div>
+        <p class="hint" id="auditMeta">创建任务后，这里会记录 P4 发起、P1/P2 授权、计算与结果可见性。</p>
+        <ul class="audit-list" id="auditList"></ul>
+      </section>
+    </main>
+  </div>
+  <script src="/static/p4-crypto.js"></script>
+  <script src="/static/p4.js"></script>
+</body>
+</html>

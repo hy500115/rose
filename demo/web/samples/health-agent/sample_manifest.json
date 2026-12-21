@@ -1,0 +1,58 @@
+{
+  "dataset": "health-agent-personal-90d-v1",
+  "synthetic": true,
+  "persona": {
+    "name": "周宁（合成人物）",
+    "profile": "38 岁办公室工作者，无正式诊断，正在建立低冲击运动习惯",
+    "notes": "偏好步行和居家训练；工作日晚上优先，周末早晨也可以。左膝有膝盖不适史，避免连续两天高冲击运动。"
+  },
+  "generated_end_date": "2026-12-16",
+  "health_days": 90,
+  "schedule_days": 7,
+  "schema": {
+    "health": [
+      "date",
+      "sleep_hours",
+      "steps",
+      "resting_hr"
+    ],
+    "schedule": [
+      "date",
+      "start",
+      "end"
+    ]
+  },
+  "expected_health_analysis": {
+    "records": 90,
+    "recent_days": 7,
+    "sleep_avg": 6.4,
+    "steps_avg": 6210,
+    "resting_hr_avg": 66,
+    "low_sleep_days": 2,
+    "sleep_change": -0.5,
+    "steps_change": -1490,
+    "max_session_minutes": 30,
+    "target_sessions": 3,
+    "intensity": "循序渐进的中等强度",
+    "caution": "按自我感受逐步增加活动量，出现不适时停止。"
+  },
+  "full_period_ranges": {
+    "sleep_hours": [
+      5.5,
+      7.7
+    ],
+    "steps": [
+      3840,
+      11200
+    ],
+    "resting_hr": [
+      60,
+      71
+    ]
+  },
+  "correlations": {
+    "sleep_steps": 0.531,
+    "sleep_resting_hr": -0.581,
+    "steps_resting_hr": -0.691
+  }
+}

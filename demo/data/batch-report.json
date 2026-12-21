@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-12-07 08:18:05",
+  "mode": "direct",
+  "groups": 1,
+  "size": 100,
+  "passed": 0,
+  "failed": 1,
+  "probe": {
+    "configured": true,
+    "enabled": true,
+    "ok": true,
+    "physical_nodes": 2,
+    "topology_mode": "2-node",
+    "co_located": [
+      {
+        "node": "LYS",
+        "roles": [
+          0,
+          1
+        ]
+      }
+    ],
+    "error": ""
+  },
+  "records": [
+    {
+      "group": 1,
+      "scenario": "ad",
+      "sizes": {
+        "a": 100,
+        "b": 100,
+        "c": 100
+      },
+      "common": 30,
+      "threshold": 30,
+      "expected": "accept",
+      "decision": null,
+      "intersection_size": null,
+      "wall_s": null,
+      "total_s": null,
+      "comm_mb": null,
+      "staged_cleared": null,
+      "passed": false,
+      "problems": [
+        "P0 暂存失败：HTTP 400 节点不再接受裸哈希集合；请由参与方页面加密成信封后上传"
+      ]
+    }
+  ]
+}

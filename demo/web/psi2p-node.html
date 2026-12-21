@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PSI Lab · 两方求交 · 参与方上传</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .node-hero { max-width: 900px; padding: 18px 0 22px; }
+    .node-hero h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.1; margin: 8px 0 12px; }
+    .node-hero p { color: var(--muted); font-size: 14px; line-height: 1.8; margin: 0; }
+    .node-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr); gap: 16px; }
+    .role-banner { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 16px 0 0; }
+    .role-chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(56, 225, 208, 0.08); font-size: 12px; }
+    .role-chip b { color: var(--cyan); font-size: 13px; }
+    .role-chip.bob { border-color: rgba(154, 140, 255, .45); background: rgba(154, 140, 255, .10); }
+    .role-chip.bob b { color: var(--violet); }
+    .node-field { display: grid; gap: 7px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .node-field select, .node-field input[type="file"] {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+      background: rgba(2, 9, 16, 0.62); color: var(--text); font-size: 13px;
+    }
+    .node-field input[type="file"] { border-style: dashed; cursor: pointer; }
+    .node-field input[type="file"]::file-selector-button {
+      margin-right: 10px; padding: 7px 10px; border: 1px solid var(--line-strong);
+      border-radius: 8px; background: rgba(56, 225, 208, 0.1); color: var(--cyan); cursor: pointer;
+    }
+    .paste-box { min-height: 150px; width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+      background: rgba(2, 9, 16, 0.62); color: var(--text); font: 12px/1.6 "Cascadia Code", Consolas, monospace; resize: vertical; }
+    .upload-note { color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .mapping-box { min-height: 82px; }
+    .mapping-builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 8px; margin: 8px 0 6px; }
+    .mapping-builder input { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--line-strong);
+      background: rgba(2, 9, 16, 0.62); color: var(--text); font-size: 12px; }
+    .mapping-picker { position: relative; min-width: 0; }
+    .mapping-menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 260px;
+      overflow: auto; border: 1px solid var(--line-strong); border-radius: 10px; background: #081523;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, .42); padding: 5px; }
+    .mapping-summary { position: sticky; top: -5px; z-index: 2; display: flex; justify-content: space-between; gap: 12px;
+      margin: -5px -5px 5px; padding: 8px 9px; background: #081523; border-bottom: 1px solid var(--line);
+      color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .mapping-option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center;
+      width: 100%; padding: 8px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--text);
+      text-align: left; font-size: 12px; cursor: pointer; }
+    .mapping-option:hover, .mapping-option.active { background: rgba(56, 225, 208, .11); }
+    .mapping-option b { color: var(--cyan); font: 12px/1.4 "Cascadia Code", Consolas, monospace; }
+    .mapping-option span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mapping-option em { color: var(--muted); font-style: normal; font-size: 10px; }
+    .mapping-option mark { padding: 0 2px; border-radius: 3px; background: rgba(56, 225, 208, .22); color: var(--cyan); }
+    .mapping-empty { padding: 9px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .mapping-lookup { color: var(--muted); font-size: 11px; line-height: 1.6; min-height: 18px; margin-bottom: 4px; }
+    @media (max-width: 720px) { .mapping-builder { grid-template-columns: 1fr; } }
+    .node-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .node-status { margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(8, 21, 35, 0.62); font-size: 12px; line-height: 1.8; color: var(--muted); white-space: pre-line; }
+    .node-status.ok { border-color: rgba(56, 225, 208, 0.36); background: rgba(56, 225, 208, 0.08); color: #c9fbf4; }
+    .node-status.warn { border-color: rgba(255, 190, 90, 0.4); background: rgba(255, 190, 90, 0.08); color: #ffd9a0; }
+    .node-status.bad { border-color: rgba(255, 120, 120, 0.35); background: rgba(255, 120, 120, 0.08); color: #ffb3b3; }
+    .preview { max-height: 170px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin-top: 10px;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(2, 9, 16, 0.5);
+      color: var(--muted); font: 11px/1.7 "Cascadia Code", Consolas, monospace; }
+    .staged-box { margin-top: 16px; padding: 14px; border-radius: 12px; border: 1px dashed rgba(56, 225, 208, 0.45); background: rgba(56, 225, 208, 0.06); }
+    .staged-box code { display: block; margin: 8px 0; padding: 10px 12px; border-radius: 9px; background: rgba(2, 9, 16, 0.72); color: var(--cyan); font-size: 15px; word-break: break-all; cursor: text; user-select: all; -webkit-user-select: all; }
+        .staged-box code:hover { background: rgba(2, 9, 16, 0.9); outline: 1px solid rgba(56, 225, 208, 0.35); }
+    .fact-list { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .fact-list li { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(8, 21, 35, 0.5); color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .fact-list b { color: var(--text); }
+    #mappingField summary { cursor: pointer; }
+    .hidden { display: none; }
+    @media (max-width: 900px) { .node-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">Ψ</div>
+        <div>
+          <div class="brand-title">PSI<span>Lab</span></div>
+          <div class="brand-sub">两方求交 · 参与方本地上传</div>
+        </div>
+      </div>
+      <a href="/psi2p" style="margin-left:auto;padding:8px 12px;border:1px solid var(--line);border-radius:11px;color:var(--muted);text-decoration:none;font-size:11px">← 回到调度台</a>
+      <div class="mode-pill" id="modePill">本节点上传</div>
+    </header>
+
+    <main>
+      <section class="node-hero">
+        <div class="kicker">TWO-PARTY PSI / PARTY NODE</div>
+        <h1>你的数据，<span>只留在你这台机器</span>。</h1>
+        <p>这个页面由本节点的服务直接提供。上传的文件只在你的浏览器里读取，提交前会先用本节点公钥做信封加密（AES-256-CTR + HMAC-SHA256 + RSA-OAEP），节点收到的是密文；调度台只会收到一个 <code>stage_id</code>，拿不到文件、哈希或任何元素。运行开始时，本节点和对方节点直接建立 P2P 通道交换密码学消息，计算结束立即删除暂存文件。</p>
+        <div class="role-banner">
+          <span class="role-chip" id="roleChip"><b>Alice</b> · 数据方 A（接收方）</span>
+          <span class="role-chip" id="nodeChip">正在读取本节点…</span>
+        </div>
+      </section>
+
+      <div class="node-status" id="nodeBanner" role="status">正在读取本节点状态…</div>
+
+      <div class="node-grid" style="margin-top:16px">
+        <section class="panel">
+          <div class="panel-label">STEP 01 · 选择本角色的集合</div>
+          <div class="node-status hidden" id="cohortBox">
+            <b id="taskTitle">科研任务</b>
+            <div id="taskDetail">等待任务信息…</div>
+            <label style="display:flex;gap:9px;align-items:flex-start;margin-top:10px;cursor:pointer">
+              <input type="checkbox" id="authCheck" style="width:auto;margin:3px 0 0" />
+              <span>我确认授权本次科研任务使用本院数据；上传前在本机完成归一化与 HMAC 令牌化，原文不出本机。</span>
+            </label>
+          </div>
+          <div class="node-field">
+            <span id="nodeFileLabel">上传文件（CSV / XLSX / TXT）</span>
+            <input type="file" id="nodeFile" accept=".txt,.csv,.tsv,.list,.xlsx,.xlsm,.xls,text/plain,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" />
+            <small class="upload-note hidden" id="nodeFileNote">病例名单和院内编码映射表可在同一次选择中一并上传；XLSX 读取首个非空工作表，映射表会填入下方“院内病种编码映射”。</small>
+          </div>
+          <div class="node-field">
+            <span id="nodePasteLabel">或直接粘贴</span>
+            <textarea class="paste-box" id="nodeText" spellcheck="false" placeholder="每行一个元素，例如手机号、uid、订单号；空行和 # 开头的行会被忽略"></textarea>
+          </div>
+          <details class="node-field hidden" id="mappingField">
+            <summary id="mappingSummary">院内病种编码映射（可选）</summary>
+            <div class="mapping-builder">
+              <input id="mappingLocal" placeholder="院内编码或中文病名，如 院内糖尿病码" />
+              <div class="mapping-picker">
+                <input id="mappingCode" autocomplete="off" spellcheck="false" role="combobox"
+                       aria-autocomplete="list" aria-expanded="false" aria-controls="mappingMenu"
+                       placeholder="输入几个关键字搜索 ICD-10 / 中文名 / 别名" />
+                <div class="mapping-menu hidden" id="mappingMenu" role="listbox"></div>
+              </div>
+              <button class="ghost ghost-small" id="mappingAdd" type="button">加入映射表</button>
+            </div>
+            <div class="mapping-lookup" id="mappingLookup">输入几个关键字（如“2型 糖尿病”）后自动检索；按 Enter 选择第一条。</div>
+            <span>粘贴或编辑编码映射（每行“院内编码或名称,统一 ICD-10 编码”）</span>
+            <textarea class="paste-box mapping-box" id="mappingText" spellcheck="false"
+              placeholder="例如：&#10;院内糖尿病码,E11.9&#10;2型糖尿病,E11.9&#10;高血压院内码,I10"></textarea>
+            <small id="mappingHint">映射在本节点内完成，映射表同样使用信封加密；未映射的合法编码会按原编码尝试匹配，无法识别的行只计入统计。</small>
+          </details>
+          <div class="node-field" id="modeField">
+            <span>元素编码</span>
+            <select id="modeSelect">
+              <option value="auto">自动判断（纯整数原样使用，其余做 SHA-256 → 32 bit）</option>
+              <option value="raw">按整数原值（0 .. 2^32-1）</option>
+              <option value="sha256_u32">按 SHA-256 取前 32 bit（手机号 / 身份证等）</option>
+            </select>
+          </div>
+          <div class="node-actions">
+            <button class="ghost ghost-small" id="sampleBtn" type="button">填入样例表（100 条）</button>
+            <button class="ghost ghost-small" id="clearBtn" type="button">清空</button>
+            <button class="primary" id="stageBtn" type="button" disabled>加密并上传到本节点 →</button>
+          </div>
+          <pre class="preview" id="preview">文件只在当前浏览器里读取；上传前会先用节点公钥加密。</pre>
+          <div class="node-status" id="stageStatus">等待选择文件或粘贴内容。</div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-label">本节点边界</div>
+          <ul class="fact-list">
+            <li><b>谁能看到明文</b><br>只有你和你自己的这台节点。调度台页面不接触内容。</li>
+            <li id="uploadFact"><b>上传通道</b><br>正在检测 HTTPS 与信封加密…</li>
+            <li><b>计算时发生什么</b><br>本节点启动协议的一半，在本地完成编码与密码学编码，再和对方节点建立 TLS 通道交换协议密文；消息里没有可直接读出的名单。</li>
+            <li><b>计算后</b><br>协议进程一退出，本节点立即删除暂存文件；同一个 <code>stage_id</code> 只能用一次。</li>
+            <li id="resultFact"><b>结果是什么</b><br>两方精确 PSI 只输出交集基数，不返回交集元素，也没有门限 <code>⊥</code>。</li>
+          </ul>
+          <div class="staged-box hidden" id="stagedBox">
+            <b id="stagedTitle">把下面的 stage_id 交给调度台</b>
+            <code id="stagedId" title="点击全选，Ctrl+C 复制">—</code>
+            <div class="node-actions">
+              <button class="primary" id="copyBtn" type="button">复制 stage_id</button>
+              <button class="ghost" id="discardBtn" type="button">销毁暂存</button>
+            </div>
+            <div class="node-status" id="stagedMeta"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/static/psi2p-envelope.js"></script>
+  <script src="/static/xlsx-lite.js"></script>
+  <script src="/static/psi2p-node.js"></script>
+</body>
+</html>

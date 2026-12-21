@@ -1,0 +1,45 @@
+# IDEA 本地配置；只共享可移植的运行配置，不共享 workspace.xml
+.idea/*
+!.idea/runConfigurations/
+!.idea/runConfigurations/*.xml
+*.iml
+*.iws
+*.ipr
+
+# Python 运行缓存与产物
+__pycache__/
+*.pyc
+*.pyo
+outputs/
+work/
+
+# 系统临时文件
+.DS_Store
+Thumbs.db
+
+# 原始源码目录联接（Windows 本地对照，不纳入 Git）
+
+sources/myPSI-Qin-3/*_link/
+
+# 本地真实后端地址（不要提交；复制 example 后填写自己的服务器）
+demo/remote-backend.txt
+
+# 本地分布式节点地址（含实验室 IP，不要提交；复制 example 后填写）
+demo/distributed-nodes.json
+demo/psi2p-nodes.json
+
+# 本机 Linux 后端路径（不要提交；复制 example 后填写自己的路径）
+demo/backend.env
+
+# 本地留存的 Linux ELF 编译产物（体积大、平台相关，不提交）
+demo/bin/
+
+# 节点本地 TLS 私钥与暂存文件（绝不入库/入包）
+demo/state/
+# 医疗 Agent 的本地 LLM 凭据（不要提交）
+demo/llm.env
+
+# Windows 离线发布依赖缓存与生成产物
+packaging/windows/cache/
+packaging/windows/out/
+builds/

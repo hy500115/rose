@@ -1,0 +1,17 @@
+{
+  "format": "psi-demo-offline-windows",
+  "schema": 1,
+  "entrypoint": "PSI-Launcher.exe",
+  "maintenance_source": "repository",
+  "generated_directories": [
+    "app",
+    "runtime",
+    "state"
+  ],
+  "required_for_full_release": [
+    "runtime/python/python.exe",
+    "runtime/llm/llama-server.exe",
+    "runtime/models/qwen2.5-3b-instruct-q4_k_m.gguf",
+    "runtime/backends/qin3/frontend.exe"
+  ]
+}

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PSI Lab · 参与方节点上传</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .node-hero { max-width: 860px; padding: 18px 0 24px; }
+    .node-hero p { color: var(--muted); font-size: 14px; line-height: 1.8; }
+    .node-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr); gap: 16px; }
+    .node-card-panel { min-width: 0; }
+    .node-field { display: grid; gap: 7px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .node-field select, .node-field input[type="file"], .node-field input[type="text"], .node-field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+      background: rgba(2, 9, 16, 0.62); color: var(--text); font-size: 13px;
+    }
+    .node-field textarea { min-height: 94px; resize: vertical; line-height: 1.6; }
+    .node-field input[type="file"].file-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .node-field input[type="file"]::file-selector-button {
+      margin-right: 10px; padding: 7px 10px; border: 1px solid var(--line-strong);
+      border-radius: 8px; background: rgba(56, 225, 208, 0.1); color: var(--cyan); cursor: pointer;
+    }
+    .dropzone {
+      display: grid; gap: 5px; padding: 22px 18px; border-radius: 14px; border: 1px dashed rgba(56, 225, 208, 0.46);
+      background: rgba(56, 225, 208, 0.045); color: var(--text); text-align: center; cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--cyan); background: rgba(56, 225, 208, 0.11); transform: translateY(-1px); }
+    .dropzone b { font-size: 14px; }
+    .dropzone span { color: var(--muted); font-size: 12px; }
+    .dropzone small { color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .checkline { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .checkline input { width: auto; }
+    .node-actions.compact { margin-top: 8px; }
+    .node-actions.compact .ghost { padding: 8px 11px; font-size: 11px; }
+    .staged-box .auto-copy { color: var(--cyan); }
+    .import-box { margin-top: 16px; padding: 14px; border-radius: 12px; border: 1px solid rgba(120, 170, 255, 0.3); background: rgba(90, 130, 255, 0.05); }
+    .import-box summary { cursor: pointer; color: var(--text); font-size: 13px; font-weight: 700; }
+    .import-box[open] summary { margin-bottom: 10px; }
+    .import-box .dropzone { margin-top: 10px; padding: 16px; }
+    .import-box .pubkey-line { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 9px; }
+    .upload-switch { display: flex; gap: 8px; margin-top: 14px; padding: 4px; border-radius: 12px; border: 1px solid var(--line); background: rgba(2, 9, 16, 0.42); }
+    .upload-switch button { flex: 1; padding: 9px 10px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .upload-switch button.active { border-color: rgba(56, 225, 208, 0.36); background: rgba(56, 225, 208, 0.12); color: var(--text); font-weight: 700; }
+    .upload-pane.hidden { display: none; }
+    .import-title { display: block; margin-bottom: 8px; color: var(--text); font-size: 14px; }
+    .import-box p.hint { margin-top: 0; }
+    .node-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .node-status { margin-top: 16px; padding: 13px 15px; border-radius: 12px; border: 1px solid var(--line); background: rgba(8, 21, 35, 0.62); font-size: 12px; line-height: 1.8; color: var(--muted); }
+    .node-status.ok { border-color: rgba(56, 225, 208, 0.36); background: rgba(56, 225, 208, 0.08); }
+    .node-status.warn { border-color: rgba(255, 190, 90, 0.4); background: rgba(255, 190, 90, 0.08); color: #ffd9a0; }
+    .node-status.bad { border-color: rgba(255, 120, 120, 0.35); background: rgba(255, 120, 120, 0.08); color: #ffb3b3; }
+    .staged-box { margin-top: 16px; padding: 14px; border-radius: 12px; border: 1px dashed rgba(56, 225, 208, 0.45); background: rgba(56, 225, 208, 0.06); }
+    .staged-box code { display: block; margin: 8px 0; padding: 10px 12px; border-radius: 9px; background: rgba(2, 9, 16, 0.72); color: var(--cyan); font-size: 15px; word-break: break-all; }
+    .result-box { margin-top: 16px; padding: 14px; border-radius: 12px; border: 1px solid rgba(56, 225, 208, 0.32); background: rgba(8, 21, 35, 0.55); }
+    .result-box .result-count { font-size: 24px; font-weight: 800; color: var(--cyan); }
+    .result-box > code { display: block; margin: 8px 0; padding: 9px 10px; border-radius: 8px; background: rgba(2, 9, 16, 0.72); color: var(--muted); font-size: 11px; word-break: break-all; }
+    .fact-list { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .fact-list li { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(8, 21, 35, 0.5); color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .fact-list b { color: var(--text); }
+    .preview { max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+    @media (max-width: 900px) { .node-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">Ψ</div>
+        <div>
+          <div class="brand-title">PSI<span>Lab</span></div>
+          <div class="brand-sub">参与方节点 · 只上传自己的数据</div>
+        </div>
+      </div>
+      <a href="/" style="margin-left:auto;padding:8px 12px;border:1px solid var(--line);border-radius:11px;color:var(--muted);text-decoration:none;font-size:11px">← 演示首页</a>
+      <div class="mode-pill" id="modePill">节点上传</div>
+    </header>
+
+    <main>
+      <section class="node-hero">
+        <div class="kicker">PARTY NODE / SELF-SERVICE UPLOAD</div>
+        <h1>每一方只上传<span>自己的那份密文</span>。</h1>
+        <p>文件只在你的浏览器里读取并做 SHA-256（截取 128 位），随后用本节点公钥封装成密文信封。节点只解封出本角色的 32-hex 哈希，控制台只接收 <code>staged_id</code>，不会收到明文、原始哈希或信封。</p>
+      </section>
+
+      <div class="node-status" id="nodeBanner" role="status">正在读取本节点状态…</div>
+
+      <div class="node-grid" style="margin-top:16px">
+        <section class="panel node-card-panel">
+          <div class="panel-label">STEP 01 · 选择本角色并上传</div>
+          <div class="node-field">
+            <span>本节点角色</span>
+            <select id="roleSelect">
+              <option value="0">P0 · 接收方（A 方）</option>
+              <option value="1">P1 · 发送方（B 方）</option>
+              <option value="2">P2 · 发送方（C 方）</option>
+            </select>
+          </div>
+          <div class="node-actions compact">
+            <a class="ghost" id="participantLink" href="/participant?role=0&amp;scenario=med" target="_blank" rel="noopener">打开本角色的一键上传页 →</a>
+            <button class="ghost" id="copyParticipantBtn" type="button">复制参与方链接</button>
+          </div>
+          <div class="upload-switch" role="tablist" aria-label="上传方式">
+            <button class="active" id="modeBrowserBtn" type="button" role="tab" aria-selected="true">方式一 · 本机浏览器上传</button>
+            <button id="modeOfflineBtn" type="button" role="tab" aria-selected="false">方式二 · 导入参与方 envelope.json</button>
+          </div>
+          <div class="upload-pane" id="browserPane">
+          <div class="node-field">
+            <span>本角色的数据（TXT / CSV / TSV，文件不会离开浏览器）</span>
+            <input type="file" id="nodeFile" class="file-hidden" accept=".txt,.csv,.tsv,.list,text/plain,text/csv" />
+            <label class="dropzone" id="dropZone" for="nodeFile">
+              <b>把文件拖到这里，或点击选择</b>
+              <span>也可以直接粘贴到下面，不用先存成文件</span>
+              <small>TXT 每行一个元素；CSV/TSV 会自动识别列，可手动选择元素列</small>
+            </label>
+          </div>
+          <div class="node-field hidden" id="columnField">
+            <span>选择作为元素的列</span>
+            <select id="columnSelect"></select>
+            <label class="checkline"><input type="checkbox" id="skipHeader" /> 首行是表头，跳过</label>
+          </div>
+          <div class="node-field">
+            <span>没有文件？直接粘贴，每行一个元素</span>
+            <textarea id="pasteArea" spellcheck="false" placeholder="risk_fatigue&#10;risk_sleep_debt&#10;risk_low_activity"></textarea>
+            <div class="node-actions compact">
+              <button class="ghost" id="pasteBtn" type="button">使用粘贴内容</button>
+              <button class="ghost" id="sampleStageBtn" type="button">载入样例并直接上传</button>
+              <button class="ghost" id="copyPageBtn" type="button">复制本页链接</button>
+            </div>
+          </div>
+          <p class="hint" style="margin-top:8px">没有数据可先用本角色合成样例：<a id="sampleLink" href="/static/samples/agent/med_A.txt" download>下载 med 样例</a>（仅合成数据）。</p>
+          <pre class="dataset-preview preview" id="nodePreview">文件只在浏览器内存中读取；不会上传明文。</pre>
+          <div class="node-actions">
+            <button class="primary" id="stageBtn" type="button" disabled>提交本角色密文 →</button>
+            <button class="ghost" id="clearBtn" type="button">清空</button>
+          </div>
+          <div class="node-status" id="stageStatus">等待选择文件。</div>
+          <div class="node-status" id="cryptoStatus">正在读取本节点公钥…</div>
+          </div>
+          <div class="upload-pane hidden" id="offlinePane">
+          <div class="import-box" id="importPanel">
+            <b class="import-title">参与方离线密文包：不打开 Demo 也能上传</b>
+            <p class="hint">优先把上面的“一键上传页”链接发给参与方：他们打开网页选文件就能生成并提交密文。只有参与方无法访问本节点时，才需要下载 <code>envelope.json</code> 再从这里导入。</p>
+            <input type="file" id="envelopeFile" class="file-hidden" accept=".json,application/json" />
+            <label class="dropzone" id="envelopeDrop" for="envelopeFile">
+              <b>选择或拖入 envelope.json</b>
+              <span>密文包包含角色、条数、摘要和加密信封</span>
+            </label>
+            <pre class="dataset-preview preview hidden" id="envelopePreview"></pre>
+            <div class="node-actions">
+              <button class="primary" id="importBtn" type="button" disabled>导入密文包 →</button>
+              <a class="ghost" id="pubkeyLink" href="/api/node/pubkey.pem" download="node-pubkey.pem" style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);text-decoration:none;font-size:12px">下载节点公钥</a>
+            </div>
+            <div class="node-status" id="importStatus">等待选择 envelope.json。</div>
+          </div>
+          </div>
+          <pre class="dataset-preview preview hidden" id="cipherPreview"></pre>
+          <div class="staged-box hidden" id="stagedBox">
+            <b>把下面的 staged_id 交给控制台</b>
+            <code id="stagedId">—</code>
+            <p class="hint auto-copy" id="stagedAuto"></p>
+            <div class="node-actions">
+              <button class="primary" id="copyBtn" type="button">复制 staged_id</button>
+            </div>
+            <p class="hint" id="stagedMeta"></p>
+          </div>
+
+          <div class="result-box hidden" id="p0ResultPanel">
+            <div class="panel-label">STEP 02 · P0 本地结果</div>
+            <p class="hint">只有 P0 节点持有交集元素。输入控制台返回的 <code>run_id</code>，在本节点浏览器里查询；控制台不会收到这些元素。</p>
+            <div class="node-field">
+              <span>run_id</span>
+              <input type="text" id="runIdInput" autocomplete="off" spellcheck="false" placeholder="例如 1a2b3c4d5e6f7a8b" />
+            </div>
+            <div class="node-actions">
+              <button class="primary" id="queryResultBtn" type="button">查询 P0 本地结果 →</button>
+            </div>
+            <div class="node-status" id="resultStatus">等待输入 run_id。</div>
+            <div class="result-box hidden" id="resultBox">
+              <div class="result-count" id="resultCount">—</div>
+              <div class="hint" id="resultMeta"></div>
+              <code id="resultDigest">—</code>
+              <pre class="dataset-preview preview" id="resultPreview"></pre>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <div class="panel-label">节点信息</div>
+          <ul class="fact-list" id="nodeFacts">
+            <li>正在读取…</li>
+          </ul>
+          <p class="hint" style="margin-top:14px">控制台地址是 <code>http://&lt;控制台IP&gt;:8787/agent</code>。本页地址是 <code>http://&lt;本机IP&gt;:8788/node</code>。三个参与方分别上传后，把各自的 <code>staged_id</code> 填进控制台。</p>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/sha256.js"></script>
+  <script src="/static/psi2p-envelope.js"></script>
+  <script src="/static/agent-envelope.js"></script>
+  <script src="/static/node.js"></script>
+</body>
+</html>

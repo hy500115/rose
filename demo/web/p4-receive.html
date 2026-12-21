@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PSI Lab · 科研机构结果接收端</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .receive-hero h1 { font-size: clamp(28px, 4vw, 46px); line-height: 1.08; margin: 8px 0 12px; }
+    .receive-hero p { color: var(--muted); font-size: 14px; line-height: 1.8; margin: 0; }
+    .receive-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+    .receive-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: rgba(8, 21, 35, .62); }
+    .receive-card h3 { margin: 0 0 6px; font-size: 14px; }
+    .receive-card p { margin: 0 0 10px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .receive-card input[type=file] { width: 100%; color: var(--muted); font-size: 11px; }
+    .receive-card textarea { width: 100%; min-height: 92px; margin-top: 8px; padding: 10px; border-radius: 10px;
+      border: 1px solid var(--line-strong); background: rgba(2, 9, 16, .62); color: var(--text);
+      font: 11px/1.5 "Cascadia Code", Consolas, monospace; resize: vertical; }
+    .receive-card input[type=text] { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line-strong);
+      background: rgba(2, 9, 16, .62); color: var(--text); font: 11px/1.5 "Cascadia Code", Consolas, monospace; }
+    .receive-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .big-result { display: flex; align-items: baseline; gap: 12px; margin: 6px 0 4px; }
+    .big-result strong { font-size: clamp(44px, 7vw, 76px); line-height: 1; color: var(--cyan); }
+    .big-result strong.reject { color: #ff7b72; }
+    .big-result span { color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 9px; margin-top: 14px; }
+    .metric { border: 1px solid var(--line); border-radius: 11px; padding: 10px 11px; background: rgba(2, 9, 16, .34); }
+    .metric span { display: block; color: var(--muted); font-size: 10px; margin-bottom: 4px; }
+    .metric b { font-size: 13px; font-variant-numeric: tabular-nums; }
+    .privacy-box { margin-top: 14px; border: 1px solid rgba(56, 225, 208, .3); border-radius: 12px; padding: 12px 14px; background: rgba(56, 225, 208, .05); }
+    .privacy-box h4 { margin: 0 0 8px; font-size: 13px; color: var(--cyan); }
+    .privacy-box ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .privacy-box b { color: var(--text); }
+    .banner { margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(8, 21, 35, .62); font-size: 12px; line-height: 1.8; color: var(--muted); }
+    .banner.ok { border-color: rgba(56, 225, 208, .36); background: rgba(56, 225, 208, .07); color: #c9fbf4; }
+    .banner.bad { border-color: rgba(255, 120, 120, .35); background: rgba(255, 120, 120, .08); color: #ffb3b3; }
+    .hidden { display: none !important; }
+    @media (max-width: 900px) { .receive-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">Ψ</div>
+        <div>
+          <div class="brand-title">PSI<span>Lab</span></div>
+          <div class="brand-sub">科研机构 P4 · 结果接收端</div>
+        </div>
+      </div>
+      <a class="ghost ghost-small" href="/p4" style="margin-left:auto">← 返回 P4 工作台</a>
+      <div class="mode-pill">本机解密</div>
+    </header>
+
+    <main>
+      <section class="panel receive-hero">
+        <div class="kicker">P4 / RESULT RECEIVER</div>
+        <h1>两院先过 pTPSI 概率门限，<span>P4 在本机解密结论</span>。</h1>
+        <p>P1、P2 的真实暂存数据先经过 GS 与 MP-SPDZ F-count；未达到交集概率门限时只得到 ⊥，不运行最终 PSI。达到门限后才运行最终 PSI，并由 P4 本机解密得到两院共同病例数。</p>
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panel-label">STEP 01 · 导入密文与私钥</div>
+        <div class="receive-grid">
+          <div class="receive-card">
+            <h3>结果密文 envelope</h3>
+            <p>从 P4 工作台下载的 <code>P4-result-envelope-*.json</code>，或直接粘贴 JSON。</p>
+            <input type="file" id="envelopeFile" accept=".json,application/json" />
+            <textarea id="envelopeText" placeholder='{"task_id":"T-...","envelope":{...}}'></textarea>
+          </div>
+          <div class="receive-card">
+            <h3>结果私钥 .pem</h3>
+            <p>创建任务时只返回一次并下载的 <code>P4-result-key-*.pem</code>；平台不保存。</p>
+            <input type="file" id="keyFile" accept=".pem,.key,text/plain" />
+            <textarea id="keyText" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+          </div>
+        </div>
+        <div class="receive-actions">
+          <button class="primary" id="decryptBtn" type="button">在本机解密结果 →</button>
+          <button class="ghost" id="clearBtn" type="button">清空</button>
+        </div>
+        <div class="banner" id="status">尚未导入文件。解密不会把私钥或明文发给 demo 服务器。</div>
+        <p class="hint" style="margin-top:10px">浏览器没有 WebCrypto 时，可在科研机构本机运行
+          <code>python demo/tools/p4_receive.py envelope.json key.pem -o result.json</code>，
+          同样只读本地文件、不联网。</p>
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="panel-label">STEP 02 · 可选：从平台领取密文</div>
+        <p class="hint">如果还没下载 envelope，可在这里按任务号领取；领取到的仍然只是密文。</p>
+        <div class="receive-grid">
+          <div class="receive-card">
+            <h3>平台地址</h3>
+            <input type="text" id="serverInput" placeholder="http://127.0.0.1:8787" />
+          </div>
+          <div class="receive-card">
+            <h3>任务号 / P4 token</h3>
+            <input type="text" id="taskInput" placeholder="T-xxxxxxxxxxxx" />
+            <input type="text" id="tokenInput" placeholder="P4 token" style="margin-top:8px" />
+          </div>
+        </div>
+        <div class="receive-actions">
+          <button class="ghost" id="fetchBtn" type="button">领取密文 envelope</button>
+        </div>
+      </section>
+
+      <section class="panel hidden" id="resultPanel" style="margin-top:16px">
+        <div class="panel-label">STEP 03 · 本机解密结果</div>
+        <div class="big-result"><strong id="resultBig">—</strong><span id="resultCaption">通过后共同病例数 / 否则 ⊥</span></div>
+        <p class="hint" id="resultSub"></p>
+        <div class="metrics" id="metricGrid"></div>
+        <div class="privacy-box">
+          <h4>这个结果是怎么来的</h4>
+          <ul id="privacyList"></ul>
+        </div>
+        <div class="receive-actions">
+          <button class="ghost" id="copyBtn" type="button">复制结论</button>
+          <button class="ghost" id="downloadBtn" type="button">导出明文 JSON</button>
+          <button class="primary" id="againBtn" type="button">再解一个</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/p4-crypto.js"></script>
+  <script src="/static/p4-receive.js"></script>
+</body>
+</html>

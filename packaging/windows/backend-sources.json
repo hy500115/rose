@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "qin3": {
+    "repository": "https://github.com/osu-crypto/libOTe.git",
+    "commit": "f47217d924ceef9b65e04a9ae680b65a79a4425a",
+    "license": "Repository LICENSE",
+    "notes": "Build cryptoTools and libOTe with MSVC C++20, Boost, RELIC, and WinNTL."
+  },
+  "mpspdz": {
+    "repository": "https://github.com/data61/MP-SPDZ.git",
+    "commit": "",
+    "license": "Repository LICENSE"
+  },
+  "blazingfast_psi": {
+    "repository": "",
+    "commit": "e5eef38457c8df06cadb1988123a2b5976fd5af6",
+    "license": "Repository LICENSE"
+  }
+}

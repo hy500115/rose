@@ -1,0 +1,44 @@
+# Windows 离线打包与协作
+
+这里是把 `demo/` 源码转换为可分发 Windows 离线包的维护入口。发布包是构建产物，源码、启动器、构建脚本和版本清单都以仓库为准，团队成员继续正常修改 `demo/`，不要直接修改已经生成的压缩包。
+
+## 维护者流程
+
+1. 修改并测试 `demo/` 中的应用程序。
+2. 运行 `fetch-assets.ps1` 获取固定版本的便携 Python、WinNTL 和 Qwen GGUF。
+3. 运行 `build-ntl.ps1`、`build-llama.ps1` 和 `build-qin3.ps1` 构建原生组件。
+4. 运行 `prepare-openssl.ps1` 准备随包 OpenSSL 和运行库。
+5. 运行 `build-offline.ps1` 生成压缩包和 SHA-256。
+6. 解压到新目录，运行 `verify-offline-package.ps1 -RequireFull`。
+
+依赖下载缓存放在 `packaging/windows/cache/`，发布压缩包放在仓库的 `outputs/`，二者均不提交 Git。大模型、编译器输出和第三方二进制不进入源码提交。
+
+## 快速生成当前离线页面包
+
+```powershell
+.\packaging\windows\fetch-assets.ps1 -SkipModel -SkipLlamaCpp
+.\packaging\windows\build-offline.ps1 -AllowIncomplete
+```
+
+`-AllowIncomplete` 用于开发和界面迭代，生成包只能运行模拟模式。正式发布不得使用该开关；缺少模型、OpenSSL 或 Qin-3 后端时构建会停止。
+
+## 协作规则
+
+- 每个人在独立分支修改应用代码，不提交 `cache/`、`outputs/`、`state/` 或模型文件。
+- 原生后端的源码补丁提交到仓库；最终 `.exe`、`.dll` 和 `.lib` 由构建流程生成或在受控发布资产中保存。
+- 更改依赖版本时必须同步修改 `runtime-assets.json` 并固定 SHA-256。
+- 所有离线服务只能绑定 `127.0.0.1`。不要为了调试重新启用远程后端或 Codex 云凭据。
+- 提交发布前必须通过 `verify-offline-package.ps1`，并完成老师对 Qin-3 再分发的书面确认。
+
+## 当前实现状态
+
+- 已可运行：便携 Python、离线边界、统一启动器、模拟模式、真实三方 Qin-3
+  通过/拒绝路径、随包 OpenSSL、本地 Qwen2.5-3B CPU 问答、压缩包和校验。
+- `build-qin3.ps1` 依赖已经构建好的 `libOTe/cryptoTools/Boost/RELIC/coproto/macoro`
+  缓存；源码版本记录在 `backend-sources.json`，这些大型依赖不提交 Git。
+- GS 源码已有 Windows 时钟兼容补丁，但百万/四百万规模基准尚未纳入默认发布包。
+- MP-SPDZ F-count、BlazingFastPSI 和 VolePSI 的 Windows 原生移植尚未完成；
+  页面在离线包中会明确显示不可用，不会连接导师服务器。
+- 本机分布式页面在离线包中禁用跨机器节点，不监听非回环地址。
+- 最终状态由 `config/offline-manifest.json` 和
+  `verify-offline-package.ps1 -RequireFull` 决定，不以目录中“看起来有文件”为依据。

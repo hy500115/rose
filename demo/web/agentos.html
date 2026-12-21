@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Personal AgentOS · 个人健康协作</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .agentos-shell { max-width: 1180px; margin: 0 auto; padding-bottom: 60px; }
+    .agentos-hero { padding: 45px 0 24px; }
+    .agentos-hero h1 { margin: 10px 0; font-size: clamp(27px, 4vw, 42px); line-height: 1.25; }
+    .agentos-hero h1 span { color: var(--cyan); }
+    .agentos-hero p { max-width: 850px; color: var(--muted); line-height: 1.8; }
+    .agentos-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .agentos-tags span { border: 1px solid var(--line-strong); color: var(--cyan); border-radius: 999px; padding: 5px 10px; font-size: 11px; }
+    .agentos-grid { display: grid; grid-template-columns: minmax(290px, 0.8fr) minmax(0, 1.2fr); gap: 16px; }
+    .agentos-panel { border: 1px solid var(--line); border-radius: 18px; padding: 20px; background: rgba(14, 31, 51, 0.78); min-width: 0; }
+    .agentos-panel h2 { margin: 0 0 12px; font-size: 17px; }
+    .agentos-panel p { color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .agentos-panel label { display: block; margin: 12px 0 6px; color: var(--muted); font-size: 12px; }
+    .agentos-panel textarea, .agentos-panel input[type=file] { width: 100%; color: var(--text); }
+    .agentos-panel textarea { resize: vertical; min-height: 90px; padding: 11px; border: 1px solid var(--line-strong); border-radius: 10px; background: #071321; font: inherit; line-height: 1.6; }
+    .agentos-source { display: grid; gap: 12px; margin-top: 15px; }
+    .agentos-source article { border: 1px solid var(--line); border-radius: 12px; padding: 13px; background: rgba(5, 17, 31, 0.65); }
+    .agentos-source header { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .agentos-source strong { color: var(--text); font-size: 13px; }
+    .agentos-source small { display: block; color: var(--muted); line-height: 1.6; margin: 6px 0; }
+    .agentos-source input { margin-top: 5px; }
+    .agentos-status { font-size: 11px; color: var(--amber); }
+    .agentos-status.ok { color: var(--green); }
+    .agentos-status.bad { color: var(--red); }
+    .agentos-consent { display: flex !important; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 11px; line-height: 1.55; }
+    .agentos-consent input { margin-top: 2px; accent-color: var(--cyan); }
+    .agentos-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .agentos-actions button { border-radius: 10px; padding: 10px 15px; border: 1px solid var(--line-strong); background: rgba(56, 225, 208, 0.09); }
+    .agentos-actions .primary { background: var(--cyan); color: #06131d; font-weight: 700; }
+    .agentos-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .agentos-msg { min-height: 24px; color: var(--muted); font-size: 11px; margin-top: 11px; }
+    .agentos-msg.bad { color: var(--red); }
+    .agentos-msg.ok { color: var(--green); }
+    .agentos-flow { display: grid; gap: 12px; }
+    .agentos-flow article { border: 1px solid var(--line); border-radius: 12px; padding: 13px; background: rgba(5, 17, 31, 0.64); }
+    .agentos-flow h3 { margin: 0 0 7px; font-size: 13px; color: var(--cyan); }
+    .agentos-flow p { margin: 0; white-space: pre-line; }
+    .agentos-kv { display: grid; grid-template-columns: 98px minmax(0, 1fr); gap: 8px; border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 8px; font-size: 11px; }
+    .agentos-kv span:first-child { color: var(--muted); }
+    .agentos-plan { margin: 12px 0 0; padding-left: 22px; }
+    .agentos-plan li { padding: 9px 0; line-height: 1.6; }
+    .agentos-plan small { display: block; color: var(--muted); }
+    .agentos-audit { max-height: 220px; overflow: auto; margin-top: 12px; font-size: 10px; color: var(--muted); }
+    .agentos-audit div { padding: 6px 0; border-top: 1px dashed var(--line); }
+    .agentos-note { border-left: 3px solid var(--amber); padding-left: 12px; margin-top: 14px; }
+    @media (max-width: 880px) { .agentos-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .app { width: min(100% - 24px, 1180px); } .agentos-panel { padding: 15px; } .agentos-hero { padding-top: 24px; } }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="app agentos-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">Ψ</div><div><div class="brand-title">Personal <span>AgentOS</span></div><div class="brand-sub">个人数据授权 · 本地计算 · 多 Agent 协作</div></div></div>
+      <a class="ghost ghost-small" href="/">← 首页</a>
+      <a class="ghost ghost-small" href="/agent/psi">三方 PSI 研究演示 →</a>
+    </header>
+    <main>
+      <section class="agentos-hero">
+        <div class="kicker">PERSONAL AGENTOS / LOCAL-FIRST PROTOTYPE</div>
+        <h1>你的数据留在本机，<span>Agent 按授权协作。</span></h1>
+        <p>输入一个训练目标，选择自己的健康记录与日程。健康 Agent 汇总最近状态，日程 Agent 查找空闲时间，运动 Agent 结合两者形成可执行的计划；文件 Agent 可补充个人偏好。结果和授权日志只保存在本页面当前会话。</p>
+        <div class="agentos-tags"><span>用户是唯一数据授权方</span><span>浏览器 Worker 本地分析</span><span>无三方上传</span><span>不调用 PSI</span><span>合成样例可直接试用</span></div>
+      </section>
+      <section class="agentos-grid">
+        <div class="agentos-panel">
+          <h2>01 · 提问与个人数据</h2>
+          <label for="questionInput">你的目标</label>
+          <textarea id="questionInput" maxlength="300">结合最近睡眠、运动和工作安排，制定一个能坚持的训练计划。</textarea>
+          <div class="agentos-source">
+            <article><header><strong>健康 Agent · 必需</strong><span class="agentos-status" id="healthStatus">待选择</span></header><small>CSV / XLSX：date,sleep_hours,steps,resting_hr；最近 7～90 天。Worker 只返回 7 天均值、趋势和运动约束。</small><input id="healthFile" type="file" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" /></article>
+            <article><header><strong>日程 Agent · 必需</strong><span class="agentos-status" id="scheduleStatus">待选择</span></header><small>CSV / XLSX：date,start,end；仅返回未来 7 天 07:00–09:00 / 18:00–21:00 的空闲窗口，不读事件标题。</small><input id="scheduleFile" type="file" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" /></article>
+            <article><header><strong>文件 Agent · 可选</strong><span class="agentos-status" id="notesStatus">未选择</span></header><small>TXT：你的运动偏好或注意事项。仅本地提取关键词，原文不交给协调器。</small><input id="notesFile" type="file" accept=".txt,text/plain" /></article>
+            <article><header><strong>设备 Agent · 演示</strong><span class="agentos-status">模拟提醒 / 手动打卡</span></header><small>本版没有连接真实手表。计划生成后可手动标记已完成，执行状态仅存在当前页面。</small></article>
+          </div>
+          <div class="agentos-actions"><button id="sampleBtn" type="button">载入 90 天合成样例</button><button id="clearBtn" type="button">清除本次数据</button></div>
+          <label class="agentos-consent"><input id="consentInput" type="checkbox" /><span>我授权本次在浏览器本地处理所选文件，仅把必要的统计、空闲窗口和偏好交给协调器用于生成训练计划；刷新页面或撤销后清除。</span></label>
+          <div class="agentos-actions"><button class="primary" id="runBtn" type="button" disabled>生成我的训练计划 →</button><button id="revokeBtn" type="button" disabled>撤销本次授权</button></div>
+          <div class="agentos-msg" id="message" role="status">请先选择健康记录和日程，或载入合成样例。</div>
+          <p class="agentos-note">本原型只做一般运动安排，不判断疾病或开具医疗建议。若有症状、慢性病或运动禁忌，请先咨询专业人员。</p>
+        </div>
+        <div class="agentos-panel">
+          <h2>02 · 协调器与 Agent 协作</h2>
+          <div class="agentos-flow">
+            <article><h3>Orchestrator · 授权与分配</h3><p id="orchestratorText">等待本次授权。协调器接收的是健康约束、空闲时段和用户确认的偏好。</p><div class="agentos-kv"><span>任务</span><span id="taskId">—</span><span>用途 / 期限</span><span id="taskScope">—</span></div></article>
+            <article><h3>健康 Agent</h3><p id="healthOutput">等待本地健康记录。</p></article>
+            <article><h3>日程 Agent</h3><p id="scheduleOutput">等待本地日程。</p></article>
+            <article><h3>文件 Agent</h3><p id="notesOutput">可选：提取个人偏好。</p></article>
+            <article><h3>运动 Agent · 训练计划</h3><p id="planSummary">收到健康约束与空闲时段后生成计划。</p><ol class="agentos-plan" id="planList"></ol></article>
+            <article><h3>设备 Agent · 执行状态</h3><p id="deviceOutput">计划生成后可手动打卡；未连接真实设备。</p></article>
+          </div>
+          <h2 style="margin-top:22px">03 · 来源与审计</h2>
+          <p id="boundaryText">原始文件仅在本机 Worker 内解析，不上传至 Demo 服务。计划依据和授权动作会记录在这里。</p>
+          <div class="agentos-audit" id="auditList">尚无记录。</div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/xlsx-lite.js"></script>
+  <script src="/static/agentos.js"></script>
+</body>
+</html>

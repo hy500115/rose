@@ -1,0 +1,61 @@
+{
+  "dataset": "medical-agent-three-party-v2",
+  "synthetic": true,
+  "seed": 20261216,
+  "parties": {
+    "A": "患者 / 可穿戴",
+    "B": "医院 / 电子病历",
+    "C": "AI 风险规则"
+  },
+  "rows_per_party": 500,
+  "shared_rows": 400,
+  "local_rows_per_party": 100,
+  "expected_intersection": 400,
+  "scenario": "多学科疲劳/睡眠/贫血/甲状腺/代谢评估队列（400 人共同队列 + 每方 100 人独有记录）",
+  "expected_shared_profile": {
+    "cohort": "shared",
+    "n": 400,
+    "p0_wearable": {
+      "sleep_mean": 6.1,
+      "sleep_lt_6_pct": 42.5,
+      "steps_mean": 4068.3,
+      "steps_lt_4000_pct": 49.5,
+      "resting_hr_mean": 76.58,
+      "resting_hr_gt_75_pct": 55.25,
+      "night_wakeups_mean": 2.53,
+      "corr_sleep_steps": 0.33,
+      "corr_sleep_hr": -0.455,
+      "corr_steps_hr": -0.239
+    },
+    "p1_emr": {
+      "hemoglobin_mean": 129.84,
+      "hemoglobin_lt_120_pct": 23.25,
+      "tsh_mean": 2.65,
+      "tsh_gt_4_2_pct": 14.25,
+      "diagnoses": {
+        "E11.9": 40,
+        "D50.9": 72,
+        "G47.00": 112,
+        "G47.33": 64,
+        "E03.9": 56,
+        "R53.83": 56
+      }
+    },
+    "p2_rules": {
+      "high_risk_pct": 64.5,
+      "levels": {
+        "medium": 142,
+        "high": 258
+      },
+      "rules": {
+        "DIABETES_FOLLOWUP": 40,
+        "ANEMIA_PANEL": 72,
+        "FATIGUE_SLEEP_HR": 122,
+        "SLEEP_APNEA_REVIEW": 64,
+        "THYROID_RECHECK": 56,
+        "FATIGUE_LIFESTYLE": 46
+      },
+      "followup_days_mean": 23.0
+    }
+  }
+}
