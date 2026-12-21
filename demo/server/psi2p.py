@@ -109,7 +109,10 @@ class Psi2PError(RuntimeError):
     pass
 
 
-TLS_DIR = os.path.join(DEMO, "state", "tls")
+TLS_DIR = os.path.expanduser(
+    os.environ.get("PSI2P_TLS_DIR", "").strip()
+    or os.path.join(DEMO, "state", "tls")
+)
 _TLS_CACHE: dict[str, Any] = {}
 _TLS_LOCK = threading.Lock()
 

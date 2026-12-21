@@ -70,6 +70,19 @@ function Test-PortFree {
     }
 }
 
+function Get-PreferredFreePort {
+    param(
+        [int]$Start,
+        [int]$Span = 100,
+        [int[]]$Exclude = @()
+    )
+    for ($candidate = $Start; $candidate -lt ($Start + $Span); $candidate++) {
+        if ($Exclude -contains $candidate) { continue }
+        if (Test-PortFree $candidate) { return $candidate }
+    }
+    return Get-FreePort
+}
+
 function Get-ProtocolBase {
     for ($candidate = 1200; $candidate -lt 50000; $candidate += 120) {
         if ((Test-PortFree ($candidate + 12)) -and
@@ -361,6 +374,81 @@ function Stop-ProcessTree {
     Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
 }
 
+function Start-SourceServer {
+    param(
+        [string]$ServiceName,
+        [int]$ServerPort,
+        [string]$OutFile,
+        [string]$ErrFile
+    )
+    return Start-Process -FilePath $python `
+        -ArgumentList @(
+            "-u", "server/app.py",
+            "--host", "127.0.0.1",
+            "--port", [string]$ServerPort
+        ) `
+        -WorkingDirectory (Join-Path $repoRoot "demo") `
+        -WindowStyle Hidden `
+        -RedirectStandardOutput $OutFile `
+        -RedirectStandardError $ErrFile `
+        -PassThru
+}
+
+function Wait-SourceServer {
+    param(
+        [string]$ServiceName,
+        [string]$HealthUrl,
+        [System.Diagnostics.Process]$ServerProcess,
+        [string]$ErrorLog
+    )
+    for ($attempt = 0; $attempt -lt 120; $attempt++) {
+        if ($ServerProcess.HasExited) { break }
+        try {
+            $health = Invoke-RestMethod -Uri $HealthUrl -TimeoutSec 2
+            if ($health.ok) { return }
+        }
+        catch { }
+        Start-Sleep -Milliseconds 250
+    }
+    $tail = ""
+    if (Test-Path -LiteralPath $ErrorLog) {
+        $tail = (Get-Content -LiteralPath $ErrorLog -Tail 30 -ErrorAction SilentlyContinue) -join "`n"
+    }
+    throw "$ServiceName 未在 30 秒内就绪。`n$tail"
+}
+
+function Start-SourceProcessWithNodeIdentity {
+    param(
+        [string]$ServiceName,
+        [int]$ServerPort,
+        [string]$OutFile,
+        [string]$ErrFile,
+        [string]$NodeName,
+        [string]$TlsDirectory,
+        [string]$StageDirectory
+    )
+    $overrides = @{
+        PSI_NODE_NAME = $NodeName
+        PSI2P_TLS_DIR = $TlsDirectory
+        PSI2P_STAGE_DIR = $StageDirectory
+    }
+    $saved = @{}
+    foreach ($key in $overrides.Keys) {
+        $saved[$key] = [Environment]::GetEnvironmentVariable($key, "Process")
+        [Environment]::SetEnvironmentVariable($key, $overrides[$key], "Process")
+    }
+    try {
+        New-Item -ItemType Directory -Force -Path $TlsDirectory, $StageDirectory | Out-Null
+        return Start-SourceServer -ServiceName $ServiceName -ServerPort $ServerPort `
+            -OutFile $OutFile -ErrFile $ErrFile
+    }
+    finally {
+        foreach ($key in $overrides.Keys) {
+            [Environment]::SetEnvironmentVariable($key, $saved[$key], "Process")
+        }
+    }
+}
+
 $runtimeFull = Resolve-LocalPath $RuntimeDirectory
 $runtimeRoot = Join-Path $runtimeFull "runtime"
 $python = Join-Path $runtimeRoot "python\python.exe"
@@ -481,8 +569,15 @@ if ($voleExe) {
 }
 if ($mpcDir) {
     $env:PAPER_MP_SPDZ_DIR = $mpcDir
+    $env:PSI_MP_SPDZ = $mpcDir
     $env:PAPER_FCOUNT_PROTOCOL = "emulate"
     $env:PAPER_FCOUNT_DEMO = "1"
+    if (Test-Path -LiteralPath (Join-Path $mpcDir "semi2k-party.x") -PathType Leaf) {
+        $env:P4_GS_PROTOCOL = "semi2k"
+    }
+    else {
+        $env:P4_GS_PROTOCOL = "emulate"
+    }
 }
 if ($qin3Exe) {
     $env:MYPSI_BIN = $qin3Exe
@@ -490,6 +585,7 @@ if ($qin3Exe) {
     $env:MYPSI_TIMEOUT = "300"
     $env:MYPSI_PORT_BASE = [string](Get-ProtocolBase)
 }
+$env:PSI2P_TLS = "1"
 
 $llamaProcess = $null
 $llamaExe = Join-Path $runtimeRoot "llm\llama-server.exe"
@@ -531,50 +627,87 @@ if (-not $NoLlm -and
     }
 }
 
-$webPort = if ($Port -gt 0) { $Port } else { Get-FreePort }
+$reservedPorts = @()
+$webPort = 0
+if ($Port -gt 0) {
+    $webPort = $Port
+    $reservedPorts += $webPort
+}
+$alicePort = Get-PreferredFreePort -Start 8787 -Span 80 -Exclude $reservedPorts
+$reservedPorts += $alicePort
+$bobPort = Get-PreferredFreePort -Start 8788 -Span 80 -Exclude $reservedPorts
+$reservedPorts += $bobPort
+if ($webPort -le 0) {
+    $webPort = Get-PreferredFreePort -Start 8790 -Span 100 -Exclude $reservedPorts
+}
+
 $url = "http://127.0.0.1:$webPort/"
+$aliceUrl = "http://127.0.0.1:$alicePort"
+$bobUrl = "http://127.0.0.1:$bobPort"
+$env:PSI2P_ALICE_URL = $aliceUrl
+$env:PSI2P_BOB_URL = $bobUrl
+$env:PSI2P_ALICE_ADVERTISE_HOST = "127.0.0.1"
+$env:PSI2P_BOB_ADVERTISE_HOST = "127.0.0.1"
+$env:PSI2P_RELAY_URL = $aliceUrl
+
 $serverOut = Join-Path $stateDir "source-server.out.log"
 $serverErr = Join-Path $stateDir "source-server.err.log"
+$aliceOut = Join-Path $stateDir "source-alice.out.log"
+$aliceErr = Join-Path $stateDir "source-alice.err.log"
+$bobOut = Join-Path $stateDir "source-bob.out.log"
+$bobErr = Join-Path $stateDir "source-bob.err.log"
 $serverProcess = $null
+$aliceProcess = $null
+$bobProcess = $null
 
 try {
-    Write-Host "[source] 启动仓库源码：$repoRoot\demo\server\app.py"
-    $serverProcess = Start-Process -FilePath $python `
-        -ArgumentList @(
-            "-u", "server/app.py",
-            "--host", "127.0.0.1",
-            "--port", [string]$webPort
-        ) `
-        -WorkingDirectory (Join-Path $repoRoot "demo") `
-        -WindowStyle Hidden `
-        -RedirectStandardOutput $serverOut `
-        -RedirectStandardError $serverErr `
-        -PassThru
+    Write-Host "[source] 启动 P1 本地节点（$aliceUrl）..."
+    $aliceProcess = Start-SourceProcessWithNodeIdentity `
+        -ServiceName "P1" -ServerPort $alicePort `
+        -OutFile $aliceOut -ErrFile $aliceErr `
+        -NodeName "P1-医院甲" `
+        -TlsDirectory (Join-Path $stateDir "tls-alice") `
+        -StageDirectory (Join-Path $stateDir "stage-alice")
+    Wait-SourceServer -ServiceName "P1 节点" `
+        -HealthUrl ($aliceUrl + "/api/health") `
+        -ServerProcess $aliceProcess -ErrorLog $aliceErr
 
-    $ready = $false
-    for ($attempt = 0; $attempt -lt 120; $attempt++) {
-        if ($serverProcess.HasExited) { break }
-        try {
-            $health = Invoke-RestMethod -Uri ($url + "api/health") -TimeoutSec 2
-            if ($health.ok) {
-                $ready = $true
-                break
-            }
-        }
-        catch { }
-        Start-Sleep -Milliseconds 250
-    }
-    if (-not $ready) {
-        $tail = ""
-        if (Test-Path -LiteralPath $serverErr) {
-            $tail = (Get-Content -LiteralPath $serverErr -Tail 30 -ErrorAction SilentlyContinue) -join "`n"
-        }
-        throw "源码服务未在 30 秒内就绪。`n$tail"
+    Write-Host "[source] 启动 P2 本地节点（$bobUrl）..."
+    $bobProcess = Start-SourceProcessWithNodeIdentity `
+        -ServiceName "P2" -ServerPort $bobPort `
+        -OutFile $bobOut -ErrFile $bobErr `
+        -NodeName "P2-医院乙" `
+        -TlsDirectory (Join-Path $stateDir "tls-bob") `
+        -StageDirectory (Join-Path $stateDir "stage-bob")
+    Wait-SourceServer -ServiceName "P2 节点" `
+        -HealthUrl ($bobUrl + "/api/health") `
+        -ServerProcess $bobProcess -ErrorLog $bobErr
+
+    Write-Host "[source] 启动演示控制台（$url）..."
+    $serverProcess = Start-SourceProcessWithNodeIdentity `
+        -ServiceName "Console" -ServerPort $webPort `
+        -OutFile $serverOut -ErrFile $serverErr `
+        -NodeName "PSI-Demo-Console" `
+        -TlsDirectory (Join-Path $stateDir "tls-console") `
+        -StageDirectory (Join-Path $stateDir "stage-console")
+    Wait-SourceServer -ServiceName "演示控制台" `
+        -HealthUrl ($url + "api/health") `
+        -ServerProcess $serverProcess -ErrorLog $serverErr
+
+    $cohortNodes = Invoke-RestMethod -Uri ($url + "api/cohort/nodes") -TimeoutSec 15
+    if (-not $cohortNodes.nodes.alice.ok -or -not $cohortNodes.nodes.bob.ok) {
+        $errors = @(
+            "P1=$($cohortNodes.nodes.alice.error)",
+            "P2=$($cohortNodes.nodes.bob.error)"
+        ) -join "；"
+        throw "P4 两方节点未全部就绪：$errors"
     }
 
     Write-Host ""
     Write-Host "[source] 源码 Demo 已启动"
-    Write-Host "[source] 页面地址：$url"
+    Write-Host "[source] 控制台页面：$url"
+    Write-Host "[source] P1/医院甲节点：$aliceUrl"
+    Write-Host "[source] P2/医院乙节点：$bobUrl"
     Write-Host "[source] 运行源码：$repoRoot\demo"
     Write-Host "[source] 修改 demo/web 后刷新页面；修改 demo/server 后重启本脚本。"
     Write-Host "[source] 修改 C++ 后运行对应 build-*.ps1，本脚本会优先使用 packaging\windows\cache\backends。"
@@ -583,7 +716,7 @@ try {
     Write-Host ""
 
     if ($SmokeOnly) {
-        Write-Host "[source] SmokeOnly 检查通过。"
+        Write-Host "[source] SmokeOnly 检查通过（控制台、P1、P2 节点均可达）。"
         return
     }
 
@@ -605,8 +738,10 @@ try {
     }
 }
 finally {
-    if ($serverProcess) {
-        Stop-ProcessTree -ProcessId $serverProcess.Id
+    foreach ($process in @($serverProcess, $bobProcess, $aliceProcess)) {
+        if ($process) {
+            Stop-ProcessTree -ProcessId $process.Id
+        }
     }
     if ($llamaProcess) {
         Stop-ProcessTree -ProcessId $llamaProcess.Id

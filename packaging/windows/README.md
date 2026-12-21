@@ -22,9 +22,10 @@
 ```
 
 首次会从 GitHub Release 下载便携运行时到本地 `.psi-runtime/`，之后直接启动
-`demo/server/app.py` 并读取 `demo/web/`。修改 C++ 后端后，先运行对应的
-`build-*.ps1`；它会把新二进制写到 `packaging/windows/cache/backends/`，源码
-运行脚本会优先使用这些新产物。
+`demo/server/app.py` 并读取 `demo/web/`。脚本还会启动 P1/P2 两个本地节点
+（默认 8787/8788），供 P4 页面、两方协议台和健康 Agent 页面直接使用。修改
+C++ 后端后，先运行对应的 `build-*.ps1`；它会把新二进制写到
+`packaging/windows/cache/backends/`，源码运行脚本会优先使用这些新产物。
 
 ## 快速生成当前离线页面包
 

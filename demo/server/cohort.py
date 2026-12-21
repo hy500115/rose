@@ -958,10 +958,11 @@ def run(task_id: str, token: str, alice_stage: str, bob_stage: str) -> "dict[str
                 "不返回交集人数或任何计数。"
             ),
             "protocol_boundary": (
-                "门限阶段采用 GS 哈希过滤与 MP-SPDZ semi2k F-count；"
+                "门限阶段采用 GS 哈希过滤与 MP-SPDZ F-count（%s）；"
                 "通过后才运行 %s。pTPSI 为概率门限，"
                 "K/2 与 K 之间属于论文允许的模糊区。"
             ) % (
+                gs.get("protocol") or "emulate/semi2k",
                 "VolePSI OPRF PSI" if raw.get("psi_engine") == "volepsi"
                 else "BlazingFastPSI"
             ),

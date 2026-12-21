@@ -228,8 +228,20 @@ def _compile(mp_spdz: str, program: str, source: str, timeout: float) -> bool:
             return False
     with open(target, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(source)
+    # The embeddable Windows Python ships a ._pth file, which disables the
+    # normal script-directory sys.path entry.  compile.py therefore cannot
+    # import Compiler unless its directory is inserted explicitly.
+    compile_path = os.path.join(mp_spdz, "compile.py")
+    bootstrap = (
+        "import os, runpy, sys;"
+        "root = os.getcwd();"
+        "sys.path.insert(0, root);"
+        "program = sys.argv[1];"
+        "sys.argv = [os.path.join(root, 'compile.py'), '-R', '128', program];"
+        "runpy.run_path(sys.argv[0], run_name='__main__')"
+    )
     proc = subprocess.run(
-        [sys.executable, "compile.py", "-R", "128", program],
+        [sys.executable, "-c", bootstrap, program],
         cwd=mp_spdz,
         env=_exec_env(mp_spdz),
         capture_output=True,
