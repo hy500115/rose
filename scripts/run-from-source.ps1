@@ -127,34 +127,81 @@ function Get-CurlExecutable {
 }
 
 function Download-File {
-    param([string]$Url, [string]$Destination)
+    param(
+        [string]$Url,
+        [string]$Destination,
+        [int64]$ExpectedSize = 0
+    )
     $parent = Split-Path -Parent $Destination
     New-Item -ItemType Directory -Force -Path $parent | Out-Null
     $partial = $Destination + ".partial"
-    if (Test-Path -LiteralPath $partial) {
-        Move-Item -LiteralPath $partial -Destination ($partial + ".old") -Force
-    }
 
     $curl = Get-CurlExecutable
     if ($curl) {
-        $curlArgs = @(
-            "--location", "--fail", "--retry", "3",
+        $versionText = (& $curl --version 2>$null) -join "`n"
+        $commonArgs = @(
+            "--location", "--fail", "--http1.1",
+            "--connect-timeout", "30",
+            "--speed-limit", "1024", "--speed-time", "120",
             "--progress-bar", "--output", $partial
         )
-        $versionText = (& $curl --version 2>$null) -join "`n"
         if ($versionText -match "Schannel") {
-            $curlArgs = @("--ssl-no-revoke") + $curlArgs
+            $commonArgs = @("--ssl-no-revoke") + $commonArgs
         }
-        $curlArgs += $Url
-        & $curl @curlArgs
-        if ($LASTEXITCODE -ne 0) {
-            throw "下载运行时失败（curl 退出码 $LASTEXITCODE）：$Url"
+        $maxAttempts = 12
+        for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+            $existing = 0L
+            if (Test-Path -LiteralPath $partial -PathType Leaf) {
+                $existing = (Get-Item -LiteralPath $partial).Length
+            }
+            if ($ExpectedSize -gt 0 -and $existing -gt $ExpectedSize) {
+                Write-Warning "临时文件大于预期大小，重新开始下载。"
+                Remove-Item -LiteralPath $partial -Force -ErrorAction SilentlyContinue
+                $existing = 0L
+            }
+            if ($ExpectedSize -gt 0 -and $existing -eq $ExpectedSize) {
+                break
+            }
+            if ($existing -gt 0) {
+                Write-Host ("[source] 断点续传：已有 {0:N1} MB / {1:N1} MB" -f
+                    ($existing / 1MB), ($ExpectedSize / 1MB))
+                $curlArgs = $commonArgs + @("--continue-at", "-", $Url)
+            }
+            else {
+                Write-Host "[source] 开始下载运行时（第 $attempt/$maxAttempts 次尝试）..."
+                $curlArgs = $commonArgs + @($Url)
+            }
+            & $curl @curlArgs
+            $code = $LASTEXITCODE
+            if ($code -eq 0) {
+                break
+            }
+            if ($code -eq 33 -and $existing -gt 0) {
+                Write-Warning "服务器不支持断点续传，清理临时文件后重试。"
+                Remove-Item -LiteralPath $partial -Force -ErrorAction SilentlyContinue
+            }
+            if ($attempt -eq $maxAttempts) {
+                throw "下载运行时失败（curl 退出码 $code）。已保留部分文件 $partial；重新运行本脚本会自动续传。"
+            }
+            $delaySeconds = [Math]::Min(15, 2 + ($attempt * 2))
+            Write-Warning "网络连接中断（curl 退出码 $code），$delaySeconds 秒后自动续传..."
+            Start-Sleep -Seconds $delaySeconds
+        }
+        if (-not (Test-Path -LiteralPath $partial -PathType Leaf)) {
+            throw "下载运行时失败：没有生成临时文件 $partial"
         }
     }
     else {
         [System.Net.ServicePointManager]::SecurityProtocol =
             [System.Net.SecurityProtocolType]::Tls12
         Invoke-WebRequest -Uri $Url -OutFile $partial -UseBasicParsing
+    }
+    if ($ExpectedSize -gt 0) {
+        $actualSize = (Get-Item -LiteralPath $partial).Length
+        if ($actualSize -ne $ExpectedSize) {
+            throw ("下载文件不完整：期望 {0} 字节，实际 {1} 字节。重新运行本脚本会继续下载。" -f
+                $ExpectedSize, $actualSize)
+        }
     }
     Move-Item -LiteralPath $partial -Destination $Destination -Force
 }
@@ -339,7 +386,8 @@ if ($ForceExtract -or -not (Test-Path -LiteralPath $python -PathType Leaf)) {
         $archiveFile = Join-Path $cacheDir $release.Name
         $expectedSha = $release.Sha256
         if (-not (Test-Path -LiteralPath $archiveFile -PathType Leaf)) {
-            Download-File -Url $release.Url -Destination $archiveFile
+            Download-File -Url $release.Url -Destination $archiveFile `
+                -ExpectedSize $release.Size
             $downloadedArchive = $true
         }
     }

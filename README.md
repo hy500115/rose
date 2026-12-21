@@ -47,7 +47,8 @@ cd PTPSI
 ```
 
 3. 第一次运行会自动从 GitHub Release 下载约 2.0 GB 的便携运行时、模型和协议
-   后端到 `.psi-runtime/`，并校验 SHA-256；之后再次运行不需要重新下载。
+   后端到 `.psi-runtime/`，并校验 SHA-256；之后再次运行不需要重新下载。下载
+   中断后重新运行会自动从已有进度断点续传。
 4. 脚本会启动仓库中的 `demo/server/app.py`，网页也直接读取 `demo/web/`，并
    自动打开浏览器。
 
@@ -65,6 +66,7 @@ cd PTPSI
 .\run-from-source.cmd -Port 8787
 .\run-from-source.cmd -ArchivePath D:\Downloads\PSI-Demo-Windows-x64-Offline-0.3.0.zip
 .\run-from-source.cmd -RuntimeDirectory D:\psi-runtime
+.\run-from-source.cmd -ForceExtract
 ```
 
 `.psi-runtime/` 已写入 `.gitignore`，不会被提交到 Git。`run-from-source.cmd`
