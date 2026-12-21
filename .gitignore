@@ -43,3 +43,6 @@ demo/llm.env
 packaging/windows/cache/
 packaging/windows/out/
 builds/
+
+# 从源码直接运行时的本地运行时缓存（首次运行自动下载，不提交 Git）
+.psi-runtime/

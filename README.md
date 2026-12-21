@@ -3,7 +3,7 @@
 本仓库保存 PSI Demo 的 Windows 应用源码、原生后端移植代码、构建脚本和发布流程。
 网页实际调用的后端包括 Qin-3、GS、MP-SPDZ F-count、BlazingFastPSI 和 VolePSI。
 
-## 不会配置环境：直接下载运行
+## 方式一：直接下载发布包运行
 
 不需要安装 Python、Visual Studio、WSL 或虚拟机。
 
@@ -28,7 +28,49 @@
 
 所有服务只绑定 `127.0.0.1`。离线模式会禁用远程后端和代码托管平台凭据。
 
-## 只修改网页或 Python 功能
+## 方式二：从 GitHub 源码直接运行并修改
+
+这种方式运行的就是你克隆下来的 `demo/` 源码，适合边修改边测试，不需要使用
+Release 里的 `app/` 副本。
+
+1. 克隆仓库：
+
+```powershell
+git clone https://github.com/lys-123-qwe/PTPSI.git
+cd PTPSI
+```
+
+2. 双击仓库根目录的 `run-from-source.cmd`，或在 IDEA 底部 Terminal 中运行：
+
+```powershell
+.\run-from-source.cmd
+```
+
+3. 第一次运行会自动从 GitHub Release 下载约 2.0 GB 的便携运行时、模型和协议
+   后端到 `.psi-runtime/`，并校验 SHA-256；之后再次运行不需要重新下载。
+4. 脚本会启动仓库中的 `demo/server/app.py`，网页也直接读取 `demo/web/`，并
+   自动打开浏览器。
+
+修改后的生效方式：
+
+- 修改 `demo/web/`：保存后刷新浏览器即可；
+- 修改 `demo/server/`：按 `Ctrl+C` 停止脚本，再运行 `run-from-source.cmd`；
+- 修改 C++ 后端：运行对应 `packaging/windows/build-*.ps1`，脚本会优先使用
+  `packaging/windows/cache/backends/` 中的新二进制。
+
+常用参数：
+
+```powershell
+.\run-from-source.cmd -NoLlm
+.\run-from-source.cmd -Port 8787
+.\run-from-source.cmd -ArchivePath D:\Downloads\PSI-Demo-Windows-x64-Offline-0.3.0.zip
+.\run-from-source.cmd -RuntimeDirectory D:\psi-runtime
+```
+
+`.psi-runtime/` 已写入 `.gitignore`，不会被提交到 Git。`run-from-source.cmd`
+只负责获取运行时并启动仓库源码；维护者仍可使用下面的构建脚本重新生成完整 Release。
+
+## 发布包内直接修改
 
 非开发同事最简单的使用方式是：只下载并解压 Release，然后双击启动器。
 如果要一起改网页或 Python，不需要配置 Python 环境。
@@ -45,14 +87,8 @@ PSI-Demo-Offline/
 
 修改后重新双击启动器即可测试，不需要重新编译 C++。
 
-正式参与 GitHub 协作时，克隆仓库并修改：
-
-```text
-demo/web/
-demo/server/
-```
-
-提交 Pull Request 后，维护者会重新生成 Release。
+正式参与 GitHub 协作时，请使用上面的 `run-from-source.cmd` 直接运行仓库源码，
+修改完成后提交 Pull Request。
 
 ## 源码结构与修改位置
 

@@ -13,6 +13,19 @@
 
 依赖下载缓存放在 `packaging/windows/cache/`，发布压缩包放在仓库的 `outputs/`，二者均不提交 Git。大模型、编译器输出和第三方二进制不进入源码提交。
 
+## 日常修改时直接运行源码
+
+只改网页或 Python 时，不必先打包。在仓库根目录运行：
+
+```powershell
+.\run-from-source.cmd
+```
+
+首次会从 GitHub Release 下载便携运行时到本地 `.psi-runtime/`，之后直接启动
+`demo/server/app.py` 并读取 `demo/web/`。修改 C++ 后端后，先运行对应的
+`build-*.ps1`；它会把新二进制写到 `packaging/windows/cache/backends/`，源码
+运行脚本会优先使用这些新产物。
+
 ## 快速生成当前离线页面包
 
 ```powershell
