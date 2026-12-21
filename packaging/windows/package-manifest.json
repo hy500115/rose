@@ -12,6 +12,17 @@
     "runtime/python/python.exe",
     "runtime/llm/llama-server.exe",
     "runtime/models/qwen2.5-3b-instruct-q4_k_m.gguf",
-    "runtime/backends/qin3/frontend.exe"
-  ]
+    "runtime/backends/qin3/frontend.exe",
+    "runtime/backends/gs/gs20.exe",
+    "runtime/backends/mpspdz/emulate.x",
+    "runtime/backends/mpspdz/compile.py",
+    "runtime/backends/psi2p/alice.exe",
+    "runtime/backends/volepsi/frontend.exe"
+  ],
+  "paper_components": {
+    "gs": "runtime/backends/gs/gs20.exe",
+    "mpspdz_fcount": "runtime/backends/mpspdz/emulate.x",
+    "blazingfast_psi": "runtime/backends/psi2p/alice.exe",
+    "volepsi": "runtime/backends/volepsi/frontend.exe"
+  }
 }

@@ -33,12 +33,12 @@
 ## 当前实现状态
 
 - 已可运行：便携 Python、离线边界、统一启动器、模拟模式、真实三方 Qin-3
-  通过/拒绝路径、随包 OpenSSL、本地 Qwen2.5-3B CPU 问答、压缩包和校验。
+  通过/拒绝路径、随包 OpenSSL 与 TLS 证书生成、本地 Qwen2.5-3B CPU 问答、
+  GS 完整论文基准、MP-SPDZ F-count、BlazingFastPSI、VolePSI、压缩包和校验。
 - `build-qin3.ps1` 依赖已经构建好的 `libOTe/cryptoTools/Boost/RELIC/coproto/macoro`
   缓存；源码版本记录在 `backend-sources.json`，这些大型依赖不提交 Git。
-- GS 源码已有 Windows 时钟兼容补丁，但百万/四百万规模基准尚未纳入默认发布包。
-- MP-SPDZ F-count、BlazingFastPSI 和 VolePSI 的 Windows 原生移植尚未完成；
-  页面在离线包中会明确显示不可用，不会连接导师服务器。
+- GS、MP-SPDZ F-count、BlazingFastPSI、VolePSI 均有可修改源码和 Windows
+  构建脚本；完整发布包会随包提供可执行文件及所需 DLL，不需要连接导师服务器。
 - 本机分布式页面在离线包中禁用跨机器节点，不监听非回环地址。
 - 最终状态由 `config/offline-manifest.json` 和
   `verify-offline-package.ps1 -RequireFull` 决定，不以目录中“看起来有文件”为依据。

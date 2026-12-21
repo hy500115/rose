@@ -1229,7 +1229,7 @@ async function loadPaperPath(mode = false) {
     note.textContent = `${payload.verdict || ""} 论文完整口径 ${Number(payload.paper_total_s || 7.36).toFixed(2)}s；本机在线合计 ${total}；首次编译另计；论文参数匹配：${payload.settings_match ? "是" : "否"}。`;
   } catch (error) {
     box.innerHTML = `<div class="paper-path-row"><span class="stage-name">论文路径请求失败<span class="stage-meta">${escapeHtml(error.message)}</span></span><span class="paper-path-status failed">失败</span></div>`;
-    note.textContent = "演示模式不受影响；真实路径需要 Linux + GS/MP-SPDZ/PSI。";
+    note.textContent = "演示模式不受影响；请确认发布包已完整解压，或检查 GS / MP-SPDZ / BlazingFastPSI 后端路径。";
   } finally {
     if (btn) btn.disabled = false;
     if (allBtn) allBtn.disabled = false;

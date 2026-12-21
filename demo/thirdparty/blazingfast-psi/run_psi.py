@@ -238,11 +238,14 @@ def run_single(executable: str, args: argparse.Namespace) -> int:
             }, args.json_out)
         binary_port = free_port("127.0.0.1")
         if args.role == "alice":
+            extra_env["PSI2P_BIND_LOOPBACK"] = "1"
             shim = ensure_loopback_shim()
             if shim:
                 loopback_only = True
-                extra_env["PSI2P_BIND_LOOPBACK"] = "1"
                 extra_env["LD_PRELOAD"] = shim
+            elif executable.lower().endswith(".exe"):
+                # The Windows NetIO port honors PSI2P_BIND_LOOPBACK directly.
+                loopback_only = True
     try:
         if tls_on and args.role == "alice":
             bridge = TlsBridge(

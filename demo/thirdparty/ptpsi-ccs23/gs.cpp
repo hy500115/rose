@@ -2,6 +2,8 @@
 #include <fstream>
 #include <algorithm>
 #include <stdlib.h>
+#include <cstdlib>
+#include <string>
 #include <math.h>
 #include <NTL/GF2X.h>
 #include <NTL/GF2.h>
@@ -15,12 +17,10 @@
 #include<cmath>
 #include <sstream>
 #include <bitset>
-#include <boost/dynamic_bitset.hpp>
 #include <time.h>
 #ifdef _WIN32
 #include <chrono>
 #endif
-using namespace boost;
 using namespace std;
 using namespace NTL;
 
@@ -77,15 +77,13 @@ unsigned long GF2X_to_Decimal(GF2X x, int m) {
 vector<string> generateSequence(const int n) {
 
 	vector<string> vec_Sequence;
-	//bitset b = new bitset(n);
-
-
-	for (int i = 0; i < pow(2, n); i++)
+	const int count = 1 << n;
+	vec_Sequence.reserve(count);
+	for (int i = 0; i < count; i++)
 	{
-		dynamic_bitset<> db(n, i);
-		string s;
-		to_string(db, s);
-		//cout << bitset<n>(i) << endl;
+		string s(n, '0');
+		for (int bit = 0; bit < n; bit++)
+			s[n - 1 - bit] = ((i >> bit) & 1) ? '1' : '0';
 		vec_Sequence.push_back(s);
 	}
 	return vec_Sequence;
@@ -327,23 +325,79 @@ void test(long n1, vector<long> P1_data,  Vec<GF2X> vec_a, Vec<GF2X> vec_b, Vec<
 
 }
 
-int main() {
+static int parse_positive_arg(int argc, char** argv, int index,
+                              const std::string& name, int current) {
+	if (index + 1 >= argc) {
+		std::cerr << "Missing value for " << name << std::endl;
+		std::exit(2);
+	}
+	char* end = nullptr;
+	long parsed = std::strtol(argv[index + 1], &end, 10);
+	if (end == argv[index + 1] || *end != '\0' || parsed <= 0) {
+		std::cerr << "Invalid value for " << name << ": "
+		          << argv[index + 1] << std::endl;
+		std::exit(2);
+	}
+	return static_cast<int>(parsed);
+}
+
+int main(int argc, char** argv) {
 	//PRNG prng(_mm_set_epi32(4253465, 3434565, 234435, 23987045));
 	//block ce = prng.get<block>();
 
 	auto n = thread::hardware_concurrency();
-	SetNumThreads(32);
-	double elapsed;
-	cout << n << endl;
+	int n_log = 20;
 	int Round = 8000;
-	int N = pow(2, 22);
+	int thread_count = 32;
+	bool quiet = false;
+	for (int i = 1; i < argc; i++) {
+		std::string arg = argv[i];
+		if (arg == "--n-log" || arg == "--nlog") {
+			n_log = parse_positive_arg(argc, argv, i, arg, n_log);
+			i++;
+		} else if (arg == "--rounds") {
+			Round = parse_positive_arg(argc, argv, i, arg, Round);
+			i++;
+		} else if (arg == "--threads") {
+			thread_count = parse_positive_arg(argc, argv, i, arg, thread_count);
+			i++;
+		} else if (arg == "--quiet") {
+			quiet = true;
+		} else if (arg == "--help" || arg == "-h") {
+			std::cout << "Usage: gs20.exe [--n-log 20] [--rounds 8000] "
+			          << "[--threads 32] [--quiet]\n";
+			return 0;
+		} else {
+			std::cerr << "Unknown argument: " << arg << std::endl;
+			return 2;
+		}
+	}
+	if (n_log < 4 || n_log > 22) {
+		std::cerr << "--n-log must be between 4 and 22" << std::endl;
+		return 2;
+	}
+	if (thread_count < 1 || thread_count > 256) {
+		std::cerr << "--threads must be between 1 and 256" << std::endl;
+		return 2;
+	}
+	SetNumThreads(thread_count);
+	double elapsed;
+	if (!quiet)
+		cout << n << endl;
+	int N = 1 << n_log;
 	float p = (float)1 / 2;
-	cout << "p=" << p << endl;
+	if (!quiet)
+		cout << "p=" << p << endl;
 	float threshold = 0.5;
 	int k = log2((int)(threshold * N)) + 1;
 	int m = k + 8;
-	cout << "k=" << k << endl;
-	cout << "m=" << m << endl;
+	if (!quiet) {
+		cout << "k=" << k << endl;
+		cout << "m=" << m << endl;
+	}
+	cout << "GS_CONFIG n_log=" << n_log << " n=" << N
+	     << " rounds=" << Round << " threads=" << thread_count
+	     << " k=" << k << " m=" << m << endl;
 	string f_filename = "f20.txt";
 	string P1_set_filename = "p1_20.txt";
 	string P1_sort_filename = "p1_sort_20.txt";
@@ -356,7 +410,8 @@ int main() {
 
 	GF2X f = BuildIrred_GF2X(m);
 
-	cout << "deg(f):" << deg(f) << endl;
+	if (!quiet)
+		cout << "deg(f):" << deg(f) << endl;
 
 
 

@@ -17,6 +17,13 @@ New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $assetsManifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot "runtime-assets.json") -Raw -Encoding UTF8 |
     ConvertFrom-Json
 $version = [string]$assetsManifest.release
+$requiredBackends = @(
+    @{ Name = "qin3"; File = "frontend.exe" },
+    @{ Name = "gs"; File = "gs20.exe" },
+    @{ Name = "mpspdz"; File = "emulate.x" },
+    @{ Name = "psi2p"; File = "alice.exe" },
+    @{ Name = "volepsi"; File = "frontend.exe" }
+)
 $stamp = Get-Date -Format "yyyyMMdd-HHmm"
 $stageRoot = Join-Path ([IO.Path]::GetTempPath()) ("psi-offline-" + [guid]::NewGuid().ToString("N"))
 $stage = Join-Path $stageRoot "PSI-Demo-Offline"
@@ -159,6 +166,17 @@ if ($BackendsDirectory) {
     }
 }
 
+$backendRoot = Join-Path $stage "runtime\backends"
+foreach ($requirement in $requiredBackends) {
+    $requiredPath = Join-Path $backendRoot (Join-Path $requirement.Name $requirement.File)
+    if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+        Assert-OrWarn "完整发布包缺少后端：$($requirement.Name)/$($requirement.File)"
+    }
+}
+if (-not (Test-Path -LiteralPath (Join-Path $backendRoot "mpspdz\compile.py") -PathType Leaf)) {
+    Assert-OrWarn "MP-SPDZ 运行时缺少 compile.py。"
+}
+
 $cachedPosix = Join-Path $CacheDirectory "posix"
 if (Test-Path -LiteralPath $cachedPosix) {
     Copy-Item -LiteralPath $cachedPosix -Destination (Join-Path $stage "runtime\posix") -Recurse -Force
@@ -167,6 +185,9 @@ $cachedOpenssl = Join-Path $CacheDirectory "openssl"
 if (Test-Path -LiteralPath $cachedOpenssl) {
     Copy-Item -LiteralPath $cachedOpenssl -Destination (Join-Path $stage "runtime\openssl") -Recurse -Force
 }
+New-Item -ItemType Directory -Force -Path (Join-Path $stage "runtime\openssl") | Out-Null
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "openssl.cnf") `
+    -Destination (Join-Path $stage "runtime\openssl\openssl.cnf") -Force
 
 $launcher = Join-Path $stage "PSI-Launcher.exe"
 & (Join-Path $PSScriptRoot "build-launcher.ps1") -OutputPath $launcher
@@ -192,7 +213,6 @@ Copy-Item -LiteralPath (Join-Path $repoRoot "README.md") `
     -Destination (Join-Path $stage "licenses\PROJECT_README.md") -Force
 
 $backendComponents = @()
-$backendRoot = Join-Path $stage "runtime\backends"
 if (Test-Path -LiteralPath $backendRoot) {
     Get-ChildItem -LiteralPath $backendRoot -Directory | ForEach-Object {
         $backendComponents += $_.Name
@@ -218,6 +238,12 @@ $manifest = [ordered]@{
         )
     }
     backends = $backendComponents
+    paper_backends = [ordered]@{
+        gs = (Test-Path -LiteralPath (Join-Path $backendRoot "gs\gs20.exe"))
+        mpspdz_fcount = (Test-Path -LiteralPath (Join-Path $backendRoot "mpspdz\emulate.x"))
+        blazingfast_psi = (Test-Path -LiteralPath (Join-Path $backendRoot "psi2p\alice.exe"))
+        volepsi = (Test-Path -LiteralPath (Join-Path $backendRoot "volepsi\frontend.exe"))
+    }
     network_policy = "loopback-only-no-external-services"
 }
 $manifest | ConvertTo-Json -Depth 8 |

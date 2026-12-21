@@ -350,7 +350,7 @@ int main(int argc, char** argv) {
         auto elapsed = time_from(start);
         total_time += elapsed;
         cout << "Alice sent in " << elapsed / 1000 << " ms" << endl;
-        free(toBobPacked);
+        PackedArray_destroy(toBobPacked);
 
         myLength = 4 * PackedArray_bufferSize(fromBobPacked);
         cout << "Alice receiving " << myLength << " Bytes" << endl;
@@ -365,7 +365,7 @@ int main(int argc, char** argv) {
         elapsed = time_from(start);
         total_time += elapsed;
         cout << "Alice received in " << elapsed / 1000 << " ms" << endl;
-        free(fromBobPacked);
+        PackedArray_destroy(fromBobPacked);
 
         start = clock_start();
         size_t match = 0;
@@ -398,7 +398,7 @@ int main(int argc, char** argv) {
         CPUTime += time_from(unpack);
         total_time += elapsed;
         cout << "Bob received in " << elapsed / 1000 << " ms" << endl;
-        free(fromAlicePacked);
+        PackedArray_destroy(fromAlicePacked);
 
         start = clock_start();
         bobsOperations(bobTable, fromAlice, rB, sB, INV);
@@ -419,7 +419,7 @@ int main(int argc, char** argv) {
         elapsed = time_from(start);
         total_time += elapsed;
         cout << "Bob sent in " << elapsed / 1000 << " ms" << endl;
-        free(toAlicePacked);
+        PackedArray_destroy(toAlicePacked);
     }
 
     const double wall_s = time_from(ttime_including_idle) / 1000000.0;

@@ -20,7 +20,12 @@ if ($RequireFull) {
     $fullRequired = @(
         "runtime\llm\llama-server.exe",
         "runtime\models\qwen2.5-3b-instruct-q4_k_m.gguf",
-        "runtime\backends\qin3\frontend.exe"
+        "runtime\backends\qin3\frontend.exe",
+        "runtime\backends\gs\gs20.exe",
+        "runtime\backends\mpspdz\emulate.x",
+        "runtime\backends\mpspdz\compile.py",
+        "runtime\backends\psi2p\alice.exe",
+        "runtime\backends\volepsi\frontend.exe"
     )
     foreach ($relative in $fullRequired) {
         $path = Join-Path $root $relative
@@ -101,6 +106,16 @@ $old = @{
     PSI_AGENT_LLM_API_KEY = $env:PSI_AGENT_LLM_API_KEY
     PSI_AGENT_LLM_MODEL = $env:PSI_AGENT_LLM_MODEL
     PSI_AGENT_LLM_LOCAL = $env:PSI_AGENT_LLM_LOCAL
+    OPENSSL_CONF = $env:OPENSSL_CONF
+    PSI_OPENSSL = $env:PSI_OPENSSL
+    PAPER_GS_BIN = $env:PAPER_GS_BIN
+    PAPER_MP_SPDZ_DIR = $env:PAPER_MP_SPDZ_DIR
+    PAPER_FCOUNT_PROTOCOL = $env:PAPER_FCOUNT_PROTOCOL
+    PAPER_FCOUNT_DEMO = $env:PAPER_FCOUNT_DEMO
+    PAPER_PSI_ALICE_BIN = $env:PAPER_PSI_ALICE_BIN
+    PSI2P_ALICE_BIN = $env:PSI2P_ALICE_BIN
+    PSI2P_VOLEPSI_BIN = $env:PSI2P_VOLEPSI_BIN
+    PSI2P_TLS = $env:PSI2P_TLS
 }
 
 $env:PSI_OFFLINE = "1"
@@ -108,6 +123,32 @@ $env:PSI_REMOTE_DISABLE = "1"
 $env:PSI_AGENT_LLM_USE_CODEX_CONFIG = "0"
 $env:PSI_PACKAGE_ROOT = $root
 $env:PSI_OFFLINE_MANIFEST = Join-Path $root "config\offline-manifest.json"
+$opensslConfig = Join-Path $root "runtime\openssl\openssl.cnf"
+if (Test-Path -LiteralPath $opensslConfig -PathType Leaf) {
+    $env:OPENSSL_CONF = $opensslConfig
+}
+$bundledOpenSsl = Join-Path $root "runtime\openssl\openssl.exe"
+if (Test-Path -LiteralPath $bundledOpenSsl -PathType Leaf) {
+    $env:PSI_OPENSSL = $bundledOpenSsl
+}
+$gsExe = Join-Path $root "runtime\backends\gs\gs20.exe"
+$mpcDir = Join-Path $root "runtime\backends\mpspdz"
+$blazingExe = Join-Path $root "runtime\backends\psi2p\alice.exe"
+$voleExe = Join-Path $root "runtime\backends\volepsi\frontend.exe"
+if (Test-Path -LiteralPath $gsExe -PathType Leaf) { $env:PAPER_GS_BIN = $gsExe }
+if (Test-Path -LiteralPath $mpcDir -PathType Container) {
+    $env:PAPER_MP_SPDZ_DIR = $mpcDir
+    $env:PAPER_FCOUNT_PROTOCOL = "emulate"
+    $env:PAPER_FCOUNT_DEMO = "1"
+}
+if (Test-Path -LiteralPath $blazingExe -PathType Leaf) {
+    $env:PAPER_PSI_ALICE_BIN = $blazingExe
+    $env:PSI2P_ALICE_BIN = $blazingExe
+}
+if (Test-Path -LiteralPath $voleExe -PathType Leaf) {
+    $env:PSI2P_VOLEPSI_BIN = $voleExe
+}
+$env:PSI2P_TLS = "1"
 if ($llamaProcess) {
     $env:PSI_AGENT_LLM_BASE_URL = "http://127.0.0.1:$llamaPort/v1"
     $env:PSI_AGENT_LLM_API_KEY = "local-offline"
@@ -205,6 +246,78 @@ try {
             throw "Qin-3 真实拒绝路径失败。"
         }
         Write-Host "[verify] Qin-3 原生后端通过真实三方通过/拒绝路径。"
+    }
+
+    if ($RequireFull) {
+        $paperStatus = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/paper-path" -TimeoutSec 30
+        foreach ($stage in $paperStatus.stages) {
+            if ($stage.status -in @("unavailable", "not_integrated")) {
+                throw "论文路径阶段未就绪：$($stage.id) -> $($stage.status)"
+            }
+        }
+
+        $gsBench = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/paper-bench" -TimeoutSec 240
+        if (-not $gsBench.available -or [double]$gsBench.gs_s -le 0 -or
+            [int]$gsBench.n -ne 1048576 -or [int]$gsBench.rounds -ne 8000) {
+            throw "GS 完整论文基准未通过：$($gsBench | ConvertTo-Json -Compress)"
+        }
+        Write-Host "[verify] GS 论文基准 N=1048576 / 8000 轮通过：$($gsBench.gs_s)s"
+
+        $fBody = @{
+            stage = "fcount"
+            n = 64
+            rounds = 11
+            target = 10
+            max_set = 8
+        } | ConvertTo-Json
+        $fRun = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/paper-path/run" `
+            -Method Post -ContentType "application/json" -Body $fBody -TimeoutSec 180
+        $fStage = @($fRun.stages | Where-Object { $_.id -eq "fcount" })[0]
+        if (-not $fStage -or $fStage.status -ne "measured" -or -not $fStage.compare) {
+            throw "MP-SPDZ F-count 实测未通过：$($fRun | ConvertTo-Json -Depth 8 -Compress)"
+        }
+        Write-Host "[verify] MP-SPDZ F-count（官方变长桶电路）实测通过：$($fStage.local_s)s"
+
+        $fDemoBody = @{ stage = "fcount" } | ConvertTo-Json
+        $fDemoRun = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/paper-path/run" `
+            -Method Post -ContentType "application/json" -Body $fDemoBody -TimeoutSec 180
+        $fDemoStage = @($fDemoRun.stages | Where-Object { $_.id -eq "fcount" })[0]
+        if (-not $fDemoStage -or $fDemoStage.status -ne "measured" -or
+            [int]$fDemoStage.n -ne 64 -or [int]$fDemoStage.rounds -ne 11) {
+            throw "MP-SPDZ F-count 一次性演示规模保护未生效：$($fDemoRun | ConvertTo-Json -Depth 8 -Compress)"
+        }
+        Write-Host "[verify] MP-SPDZ F-count 一键运行默认使用交互式演示规模（64 / 11 轮）。"
+
+        $pBody = @{ stage = "psi"; n = 128; threads = 4 } | ConvertTo-Json
+        $pRun = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/paper-path/run" `
+            -Method Post -ContentType "application/json" -Body $pBody -TimeoutSec 180
+        $pStage = @($pRun.stages | Where-Object { $_.id -eq "psi" })[0]
+        if (-not $pStage -or $pStage.status -ne "measured" -or
+            [int]$pStage.intersection -ne 64 -or -not $pStage.matches_expected) {
+            throw "BlazingFastPSI 实测未通过：$($pRun | ConvertTo-Json -Depth 8 -Compress)"
+        }
+        Write-Host "[verify] BlazingFastPSI 实测通过：交集 $($pStage.intersection)，$($pStage.local_s)s"
+
+        foreach ($engine in @("volepsi", "blazingfast")) {
+            $sBody = @{
+                rounds = 1
+                size = 64
+                threads = 1
+                engine = $engine
+            } | ConvertTo-Json
+            $self = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/psi2p/selftest" `
+                -Method Post -ContentType "application/json" -Body $sBody -TimeoutSec 180
+            if (-not $self.ok -or $self.engine -ne $engine -or [int]$self.passed -ne 1) {
+                throw "$engine Demo 自检未通过：$($self | ConvertTo-Json -Depth 8 -Compress)"
+            }
+            Write-Host "[verify] $engine Demo 路径实测通过。"
+        }
+
+        $transport = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/psi2p" -TimeoutSec 30
+        if (-not $transport.tls.enabled) {
+            throw "随包 OpenSSL 未能生成两方 TLS 身份：$($transport.tls.reason)"
+        }
+        Write-Host "[verify] 两方传输 TLS 证书生成正常。"
     }
 
     if ($health.local_llm.configured) {

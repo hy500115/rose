@@ -17,8 +17,10 @@ PSI Demo Windows x64 离线版
 功能边界
 --------
 - 演示模式不依赖真实协议后端；
-- 当前完整包随包提供 Qin-3 和本地大模型；GS/F-count、BlazingFastPSI、
-  VolePSI 等论文路径组件尚未全部完成 Windows 原生移植，对应页面会明确显示不可用；
+- 当前完整包随包提供 Qin-3、本地大模型、GS 论文基准、MP-SPDZ F-count、
+  BlazingFastPSI、VolePSI 与两方 TLS 编排；论文路径页与 P4 页面会实际调用这些后端；
+- F-count 在普通 Windows 上使用 MP-SPDZ 官方电路的单进程 emulate 模式；
+  GS 默认按论文规模 N=2^20、8000 轮运行，两方 PSI 只返回交集基数；
 - 健康 Agent 的大模型只在本机运行，建议内容不构成医疗诊断；
 - P0/P1/P2 在同一台电脑上模拟，不代表三个机构的真实物理隔离；
 - 百万级实验的内存占用远高于普通示例，低配电脑应先使用小规模数据。

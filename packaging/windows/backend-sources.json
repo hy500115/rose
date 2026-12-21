@@ -8,12 +8,20 @@
   },
   "mpspdz": {
     "repository": "https://github.com/data61/MP-SPDZ.git",
-    "commit": "",
-    "license": "Repository LICENSE"
+    "commit": "TPSST/MP-SPDZ snapshot with Windows port",
+    "license": "Repository LICENSE",
+    "notes": "Patched for MinGW/UCRT64; builds compile.py + emulate.x and runs the official F-count circuit."
   },
   "blazingfast_psi": {
-    "repository": "",
+    "repository": "https://github.com/BlazingFastPSI/BlazingFastPSI.git",
     "commit": "e5eef38457c8df06cadb1988123a2b5976fd5af6",
-    "license": "Repository LICENSE"
+    "license": "Repository LICENSE",
+    "notes": "Windows port of the online phase plus file/JSON wrapper; EMP NetIO/PackedArray adapted for WinSock."
+  },
+  "volepsi": {
+    "repository": "https://github.com/orzcy/BZS-MPSI.git",
+    "commit": "096d4ad573827406e45c4eb04a94228eec93335f",
+    "license": "Repository LICENSE",
+    "notes": "Two-party VolePSI frontend ported to MSVC; Python runner adds loopback TLS bridge."
   }
 }

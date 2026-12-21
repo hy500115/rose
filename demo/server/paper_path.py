@@ -68,6 +68,14 @@ def status(run_gs: bool = False, run_psi: bool = False,
            fcount_samples: list[str] | None = None,
            paper_scale: bool = False) -> dict[str, Any]:
     """Return the paper-path stage table without pretending stages are wired."""
+    fcount_explicit = any(value is not None for value in (
+        fcount_n, fcount_rounds, fcount_target, fcount_max_set, fcount_samples,
+    ))
+    fcount_demo = (
+        str(os.environ.get("PAPER_FCOUNT_DEMO", "")).strip().lower()
+        in {"1", "true", "yes", "on"}
+    )
+    fcount_paper_scale = bool(paper_scale and not fcount_demo)
     gs_path = gs_binary()
     gs_ok = os.path.isfile(gs_path)
     fcount_info = paper_fcount.info()
@@ -116,7 +124,7 @@ def status(run_gs: bool = False, run_psi: bool = False,
         hint=(
             "" if fcount_ok else
             (fcount_info.get("hint") or
-             "在 Linux 上构建 MP-SPDZ 的 compile.py / emulate.x，"
+             "准备 MP-SPDZ 的 compile.py / emulate.x，"
              "并设置 PAPER_MP_SPDZ_DIR。")
         ),
         mpc_path=fcount_info.get("mpc"),
@@ -125,7 +133,7 @@ def status(run_gs: bool = False, run_psi: bool = False,
         mode=fcount_info.get("mode"),
     )
     if run_fcount and fcount_ok:
-        if paper_scale:
+        if fcount_paper_scale:
             if fcount_n is None:
                 fcount_n = PAPER_FCOUNT_N
             if fcount_rounds is None:
@@ -134,6 +142,14 @@ def status(run_gs: bool = False, run_psi: bool = False,
                 fcount_target = PAPER_FCOUNT_TARGET
             if fcount_max_set is None:
                 fcount_max_set = PAPER_FCOUNT_MAX_SET
+        elif fcount_demo and not fcount_explicit:
+            # The offline demo button must finish interactively.  It runs the
+            # real MP-SPDZ circuit at a small, clearly labelled scale instead
+            # of triggering the multi-minute paper-scale compilation.
+            fcount_n = 64
+            fcount_rounds = 11
+            fcount_target = 10
+            fcount_max_set = 8
         try:
             measured = paper_fcount.run(
                 n=fcount_n,
@@ -186,7 +202,7 @@ def status(run_gs: bool = False, run_psi: bool = False,
             ""
             if psi_ok else
             (psi_info.get("hint") or
-             "在 Linux 上运行 demo/scripts/build_blazingfast_psi.sh，"
+             "运行 packaging/windows/build-blazingfast.ps1，"
              "或设置 PAPER_PSI_ALICE_BIN / PAPER_PSI_RUNNER。")
         ),
         protocol=psi_info.get("protocol"),
@@ -251,7 +267,7 @@ def status(run_gs: bool = False, run_psi: bool = False,
     wall_total = round(sum(float(item.get("wall_s") or item.get("local_s") or 0.0) for item in stages), 2) if complete else None
     settings_match = bool(
         complete
-        and paper_scale
+        and fcount_paper_scale
         and str(gs_stage.get("n") or 2 ** 20) == str(2 ** 20)
         and fcount_stage.get("rounds") == PAPER_FCOUNT_ROUNDS
         and fcount_stage.get("target") == PAPER_FCOUNT_TARGET
@@ -259,11 +275,16 @@ def status(run_gs: bool = False, run_psi: bool = False,
         and psi_stage.get("n") == 2 ** 20
     )
     if complete:
+        scale_note = (
+            "F-count 使用论文规模参数。"
+            if fcount_paper_scale else
+            "F-count 为 MP-SPDZ 真实小规模演示，不等同于论文 2^20 优化管线。"
+        )
         verdict = (
-            "GS、F-count、PSI 三个阶段均已真实实测；本机在线合计 %.2fs，论文完整口径 %.2fs。"
+            "GS、F-count、PSI 三个阶段均已真实实测；本机在线合计 %.2fs，论文完整口径 %.2fs。%s"
             "首次电路编译时间单列；F-count 使用 MP-SPDZ 官方结构参考电路，"
             "PSI 使用 BlazingFastPSI，属于分阶段对照而非逐字复现论文实现。"
-            % (local_total, PAPER_TOTAL_S)
+            % (local_total, PAPER_TOTAL_S, scale_note)
         )
     elif "skipped" == str(psi_stage.get("status")):
         verdict = "F-count 门限判断为拒绝，按 pTPSI 流程跳过最终 PSI。"
@@ -288,7 +309,8 @@ def status(run_gs: bool = False, run_psi: bool = False,
         "local_total_s": local_total,
         "local_wall_total_s": wall_total,
         "comparable": False,
-        "paper_scale": bool(paper_scale),
+        "paper_scale": fcount_paper_scale,
+        "demo_scale": fcount_demo,
         "settings_match": settings_match,
         "comparison_note": (
             "参数规模和线程设置已对齐，但 F-count 不是论文 2^20 优化管线，"

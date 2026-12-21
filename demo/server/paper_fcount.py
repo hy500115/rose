@@ -46,7 +46,20 @@ def mpc_path() -> str:
 
 
 def mp_spdz_dir() -> str:
-    return os.path.expanduser(os.environ.get("PAPER_MP_SPDZ_DIR", DEFAULT_MP_SPDZ))
+    configured = os.environ.get("PAPER_MP_SPDZ_DIR", "").strip()
+    if configured:
+        return os.path.expanduser(configured)
+    package_root = os.environ.get("PSI_PACKAGE_ROOT", "").strip()
+    candidates = [
+        os.path.join(package_root, "runtime", "backends", "mpspdz") if package_root else "",
+        os.path.join(ROOT, "bin", "mpspdz"),
+        os.path.join(os.path.dirname(ROOT), "runtime", "backends", "mpspdz"),
+        DEFAULT_MP_SPDZ,
+    ]
+    for candidate in candidates:
+        if candidate and os.path.isfile(os.path.join(candidate, "compile.py")):
+            return candidate
+    return DEFAULT_MP_SPDZ
 
 
 def _runner_is_custom() -> bool:
@@ -142,7 +155,7 @@ def info() -> dict[str, Any]:
             hint = "未找到官方电路 F-count-SPDZ.mpc。"
         else:
             hint = (
-                "MP-SPDZ 未就绪：设置 PAPER_MP_SPDZ_DIR，并在该目录构建 "
+                "MP-SPDZ 未就绪：设置 PAPER_MP_SPDZ_DIR，并确认该目录包含 "
                 "compile.py 和 %s。" % ("semi2k-party.x" if _protocol() == "semi2k" else "emulate.x")
             )
     return {

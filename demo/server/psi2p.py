@@ -60,6 +60,11 @@ _CA_BUNDLE = os.path.join(DEMO, "state", "tls", "trusted.pem")
 _HTTPS_OPENERS: dict[str, Any] = {}
 
 
+def _package_root() -> str:
+    configured = os.environ.get("PSI_PACKAGE_ROOT", "").strip()
+    return os.path.expanduser(configured) if configured else os.path.dirname(DEMO)
+
+
 def _https_opener(url: str):
     """Verify node HTTPS against the local certificate whitelist.
 
@@ -230,6 +235,8 @@ def binary_path(engine: str = "blazingfast") -> str:
             _env("PSI2P_VOLEPSI_BIN"),
             _env("VOLEPSI_BIN"),
             os.path.expanduser("~/psi-demo/volepsi/frontend"),
+            os.path.join(_package_root(), "runtime", "backends", "volepsi", "frontend.exe"),
+            os.path.join(DEMO, "bin", "volepsi", "frontend.exe"),
             os.path.join(DEMO, "bin", "volepsi", "frontend"),
             os.path.join(DEMO, "bin", "frontend-volepsi"),
         ]
@@ -240,6 +247,8 @@ def binary_path(engine: str = "blazingfast") -> str:
             _env("PAPER_PSI_BIN"),
             os.path.expanduser("~/psi-demo/paper-psi/blazingfast/src/alice"),
             os.path.expanduser("~/psi-demo/paper-psi/src/alice"),
+            os.path.join(_package_root(), "runtime", "backends", "psi2p", "alice.exe"),
+            os.path.join(DEMO, "bin", "alice.exe"),
             os.path.join(DEMO, "bin", "alice"),
         ]
     for candidate in candidates:
@@ -609,7 +618,7 @@ def info() -> dict[str, Any]:
             "available": selected_ready,
             "runner": runner_path(selected),
             "python": _python(),
-            "hint": "" if selected_ready else "在 Linux 上编译两方 PSI，或设置 PSI2P_ALICE_BIN。",
+            "hint": "" if selected_ready else "准备两方 PSI 后端，或设置 PSI2P_ALICE_BIN / PSI2P_VOLEPSI_BIN。",
         },
         "engine": selected,
         "engines": engines,

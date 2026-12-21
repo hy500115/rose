@@ -24,6 +24,13 @@ UPSTREAM_COMMIT = "e5eef38457c8df06cadb1988123a2b5976fd5af6"
 MAX_N = 1 << 20
 
 
+def _package_root() -> str:
+    configured = os.environ.get("PSI_PACKAGE_ROOT", "").strip()
+    if configured:
+        return os.path.expanduser(configured)
+    return os.path.dirname(ROOT)
+
+
 def runner_path() -> str:
     return os.path.expanduser(os.environ.get("PAPER_PSI_RUNNER", DEFAULT_RUNNER))
 
@@ -38,7 +45,9 @@ def alice_path() -> str:
     for candidate in (
         DEFAULT_ALICE,
         os.path.expanduser("~/psi-demo/paper-psi/src/alice"),
+        os.path.join(ROOT, "bin", "alice.exe"),
         os.path.join(ROOT, "bin", "alice"),
+        os.path.join(_package_root(), "runtime", "backends", "psi2p", "alice.exe"),
     ):
         if os.path.isfile(candidate):
             return candidate
@@ -73,7 +82,7 @@ def info() -> dict[str, Any]:
         "hint": (
             ""
             if ready else
-            "在 Linux 上运行 demo/scripts/build_blazingfast_psi.sh；"
+            "运行 packaging/windows/build-blazingfast.ps1 或使用发布包内置后端；"
             "或设置 PAPER_PSI_RUNNER / PAPER_PSI_ALICE_BIN。"
         ),
     }

@@ -457,17 +457,36 @@ namespace PsiDemoLauncher
             PrependPath(env, Path.Combine(backends, "gs"));
             PrependPath(env, Path.Combine(backends, "psi2p"));
             PrependPath(env, Path.Combine(backends, "mpspdz"));
+            PrependPath(env, Path.Combine(backends, "volepsi"));
             PrependPath(env, Path.Combine(root, "runtime", "posix", "bin"));
 
             SetIfFile(env, "PAPER_GS_BIN", Path.Combine(backends, "gs", "gs20.exe"));
             SetIfFile(env, "PAPER_PSI_ALICE_BIN", Path.Combine(backends, "psi2p", "alice.exe"));
+            SetIfFile(env, "PSI2P_ALICE_BIN", Path.Combine(backends, "psi2p", "alice.exe"));
+            SetIfFile(env, "PSI2P_VOLEPSI_BIN", Path.Combine(backends, "volepsi", "frontend.exe"));
+            SetIfFile(env, "VOLEPSI_BIN", Path.Combine(backends, "volepsi", "frontend.exe"));
             SetIfFile(env, "PAPER_PSI_BOB_BIN", Path.Combine(backends, "psi2p", "bob.exe"));
             string mpc = Path.Combine(backends, "mpspdz");
             if (Directory.Exists(mpc))
+            {
                 env.EnvironmentVariables["PAPER_MP_SPDZ_DIR"] = mpc;
+                if (File.Exists(Path.Combine(mpc, "emulate.x")))
+                {
+                    env.EnvironmentVariables["PAPER_FCOUNT_PROTOCOL"] = "emulate";
+                    // The page's one-click run should stay interactive on an
+                    // ordinary Windows laptop.  Explicit API parameters can
+                    // still request the full paper-scale circuit.
+                    env.EnvironmentVariables["PAPER_FCOUNT_DEMO"] = "1";
+                }
+                else if (File.Exists(Path.Combine(mpc, "semi2k-party.x")))
+                    env.EnvironmentVariables["PAPER_FCOUNT_PROTOCOL"] = "semi2k";
+            }
             string openssl = Path.Combine(root, "runtime", "openssl", "openssl.exe");
             if (File.Exists(openssl))
                 env.EnvironmentVariables["PSI_OPENSSL"] = openssl;
+            string opensslConf = Path.Combine(root, "runtime", "openssl", "openssl.cnf");
+            if (File.Exists(opensslConf))
+                env.EnvironmentVariables["OPENSSL_CONF"] = opensslConf;
         }
 
         private static void SetIfFile(ProcessStartInfo env, string name, string path)

@@ -20,13 +20,22 @@ _CACHE: dict[str, Any] = {"at": 0.0, "payload": None}
 _TTL = 30.0
 
 
+def _package_root() -> str:
+    configured = os.environ.get("PSI_PACKAGE_ROOT", "").strip()
+    if configured:
+        return os.path.expanduser(configured)
+    return os.path.dirname(ROOT)
+
+
 def binary_path() -> str:
     configured = os.environ.get("PAPER_GS_BIN", "").strip()
     if configured:
         return os.path.expanduser(configured)
     for candidate in (
         _DEFAULT,
+        os.path.join(ROOT, "bin", "gs20.exe"),
         os.path.join(ROOT, "bin", "gs20"),
+        os.path.join(_package_root(), "runtime", "backends", "gs", "gs20.exe"),
         os.path.expanduser("~/psi-demo/demo/bin/gs20"),
     ):
         if os.path.isfile(candidate):
@@ -76,13 +85,37 @@ def run_paper_gs(force: bool = False) -> dict[str, Any]:
         }
 
     started = time.time()
-    command = loader_command(path)
+    base_command = loader_command(path)
+    loader_prefix = list(base_command[:-1])
+    try:
+        n_log = max(4, min(int(os.environ.get("PAPER_GS_N_LOG", "20")), 22))
+    except ValueError:
+        n_log = 20
+    try:
+        rounds = max(1, int(os.environ.get("PAPER_GS_ROUNDS", "8000")))
+    except ValueError:
+        rounds = 8000
+    try:
+        threads = max(1, min(int(os.environ.get("PAPER_GS_THREADS", "32")), 256))
+    except ValueError:
+        threads = 32
+    command = list(base_command) + [
+        "--n-log", str(n_log),
+        "--rounds", str(rounds),
+        "--threads", str(threads),
+    ]
+    if os.environ.get("PAPER_GS_QUIET", "1").strip().lower() not in {"0", "false", "no", "off"}:
+        command.append("--quiet")
+    try:
+        timeout = max(10.0, float(os.environ.get("PAPER_GS_TIMEOUT", "180")))
+    except ValueError:
+        timeout = 180.0
     try:
         proc = subprocess.run(
             command,
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=timeout,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {"available": False, "error": str(exc), "binary": path}
@@ -97,20 +130,35 @@ def run_paper_gs(force: bool = False) -> dict[str, Any]:
             "output_tail": output[-1200:],
         }
 
+    config_match = re.search(
+        r"GS_CONFIG\s+n_log=(\d+)\s+n=(\d+)\s+rounds=(\d+)\s+threads=(\d+)",
+        output,
+    )
+    if config_match:
+        reported_n_log = int(config_match.group(1))
+        reported_n = int(config_match.group(2))
+        reported_rounds = int(config_match.group(3))
+        reported_threads = int(config_match.group(4))
+    else:
+        reported_n_log = n_log
+        reported_n = 2 ** n_log
+        reported_rounds = rounds
+        reported_threads = threads
+
     payload = {
         "available": True,
         "gs_s": float(match.group(1)),
         "wall_s": round(time.time() - started, 2),
-        "n_log": 20,
-        "n": 2 ** 20,
-        "rounds": 8000,
-        "threads": 32,
+        "n_log": reported_n_log,
+        "n": reported_n,
+        "rounds": reported_rounds,
+        "threads": reported_threads,
         "paper_total_s": 7.36,
         "paper_gs_test_s": 7.02,
-        "source": "官方 Frankhtu/pTPSI gs.cpp（CCS'23 原型，N=2^20，Round=8000）",
+        "source": "官方 Frankhtu/pTPSI gs.cpp（Windows 参数化构建，默认 N=2^20、Round=8000）",
         "scope": "仅 GS 阶段；完整 pTPSI 还需 F-count/SPDZ 与 PSI，论文总时间 7.36s。",
         "binary": path,
-        "loader": command[:-1] if len(command) > 1 else [],
+        "loader": loader_prefix,
     }
     _CACHE["at"] = time.time()
     _CACHE["payload"] = dict(payload)
