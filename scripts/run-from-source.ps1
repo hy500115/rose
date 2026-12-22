@@ -109,6 +109,7 @@ function Get-ReleaseInfo {
         "User-Agent" = "PSI-Demo-Source-Runner"
         "Accept" = "application/vnd.github+json"
         "X-GitHub-Api-Version" = "2022-11-28"
+        "Authorization" = "Bearer $env:GITHUB_TOKEN"
     }
     $release = Invoke-RestMethod -Uri $uri -Headers $headers -TimeoutSec 60
     $zipAsset = @($release.assets) |
