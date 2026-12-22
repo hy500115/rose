@@ -40,7 +40,9 @@ git clone https://github.com/lys-123-qwe/PTPSI.git
 cd PTPSI
 ```
 
-2. 双击仓库根目录的 `run-from-source.cmd`，或在 IDEA 底部 Terminal 中运行：
+2. 在 IDEA 中打开项目后，从右上角运行配置下拉框选择
+   `Run PSI Demo From Source`，再点绿色三角；也可以双击仓库根目录的
+   `run-from-source.cmd`，或在 IDEA 底部 Terminal 中运行：
 
 ```powershell
 .\run-from-source.cmd
